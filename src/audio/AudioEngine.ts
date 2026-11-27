@@ -195,6 +195,7 @@ export class AudioEngine {
     if (!context || !bank || !master || !this.wantedPlaying || this.disposed || this.expired()) return false;
     clearTimeout(this.fallbackTimer);
     const request = ++this.request;
+    const previousTarget = this.targetMix;
     const desired = this.targetMix = copyMix(mix);
     const active = enabledSounds(desired);
     const opening = !!this.firstSound;
@@ -276,6 +277,15 @@ export class AudioEngine {
       if (!stillCurrent()) return false;
       if (!active.some(id => this.isReady(id))) {
         if (!hasRecording) throw synthError ?? new Error("No audio channels available");
+        // A failed live replacement must not interrupt a healthy previous mix.
+        // A fresh start (or failure of the only audible voice) may use rain.
+        const retained = this.audible.filter(id => !desired[id].enabled && this.isReady(id));
+        if (!opening && !this.playback.fallbackRain && retained.length) {
+          const rollback = copyMix(previousTarget);
+          for (const id of SOUND_IDS) rollback[id].enabled = retained.includes(id);
+          this.mix = rollback;
+          throw new Error("Recording replacement unavailable");
+        }
         await startFallback();
       }
       if (!stillCurrent()) return false;

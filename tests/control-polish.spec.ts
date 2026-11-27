@@ -119,7 +119,7 @@ for (const [width, height] of [[1366, 768], [1440, 900], [1920, 1080]]) {
         const settingsTrigger = button(page, 'Tùy chọn');
         await settingsTrigger.click();
         const settingsPanel = page.getByRole('dialog', { name: 'Tùy chọn' });
-        const speed = await settingsPanel.locator('.speed-segments label > span').evaluateAll(segments => segments.map(segment => {
+        const readSpeed = () => settingsPanel.locator('.speed-segments label > span').evaluateAll(segments => segments.map(segment => {
           const cell = segment.getBoundingClientRect();
           const text = document.createRange();
           text.selectNodeContents(segment);
@@ -130,9 +130,11 @@ for (const [width, height] of [[1366, 768], [1440, 900], [1920, 1080]]) {
             dy: Math.abs((cell.top + cell.bottom - label.top - label.bottom) / 2),
           };
         }));
-        expect(speed).toHaveLength(2);
-        expect(Math.abs(speed[0].width - speed[1].width)).toBeLessThanOrEqual(1);
-        expect(speed.every(cell => cell.height === 44 && cell.dx <= 1 && cell.dy <= 1)).toBe(true);
+        await expect.poll(async () => {
+          const speed = await readSpeed();
+          return speed.length === 2 && Math.abs(speed[0].width - speed[1].width) <= 1 &&
+            speed.every(cell => Math.abs(cell.height - 44) <= .05 && cell.dx <= 1 && cell.dy <= 1);
+        }).toBe(true);
         const slots = await page.locator('.desktop-settings .setting-slot').evaluateAll(els => els.map(el => {
           const row = el.parentElement!.getBoundingClientRect(), slot = el.getBoundingClientRect(), visual = el.firstElementChild!.getBoundingClientRect();
           return { center: slot.x + slot.width / 2, dy: Math.abs(row.y + row.height / 2 - visual.y - visual.height / 2), dx: Math.abs(slot.x + slot.width / 2 - visual.x - visual.width / 2) };
@@ -251,6 +253,7 @@ test('touch dialogs keep the timer indicator and favorites back row', async ({ b
     await expect(preset).toHaveAttribute('aria-pressed', 'true');
     await expect(preset.locator('svg')).toBeVisible();
     await timer.getByRole('button', { name: 'Đóng' }).tap();
+    await button(page, 'Tùy chọn').tap();
     await button(page, 'Phiên yêu thích').tap();
     const favorites = page.getByRole('dialog', { name: 'Phiên yêu thích' });
     const back = favorites.locator('.favorites-panel').getByRole('button', { name: 'Quay lại Tùy chọn' });

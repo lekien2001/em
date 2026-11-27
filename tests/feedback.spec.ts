@@ -91,6 +91,7 @@ test("feedback opens from touch scene options and is usable on a narrow screen",
     const page = await context.newPage();
     await openApp(page);
     const trigger = button(page, "Góp ý");
+    await button(page, "Tùy chọn").tap();
     await trigger.tap();
     const dialog = page.getByRole("dialog", { name: "Góp ý", exact: true });
     await expect(dialog).toHaveAttribute("aria-modal", "true");
@@ -98,6 +99,7 @@ test("feedback opens from touch scene options and is usable on a narrow screen",
     await dialog.getByLabel(/Email/).fill("test@example.com");
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
     await dialog.getByRole("button", { name: "Đóng" }).tap();
+    await button(page, "Tùy chọn").tap();
     await trigger.tap();
     await expect(dialog.getByLabel("Nội dung góp ý")).toHaveValue("Thêm một âm thanh êm.");
     await expect(dialog.getByLabel(/Email/)).toHaveValue("test@example.com");

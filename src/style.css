@@ -2228,3 +2228,55 @@ button.setting-row:hover:not(:disabled) { background: #ffffff08; }
   }
 }
 .back-chevron { transform: rotate(90deg); }
+
+/* First listen: keep the bar geometry steady while giving the play control a visible label. */
+.minimal-start-label {
+  position: absolute;
+  bottom: calc(100% + 9px);
+  left: 7px;
+  padding: 7px 13px;
+  border: 1px solid #d2d7e35c;
+  border-radius: 999px;
+  background: #172433ed;
+  color: #f2eafb;
+  white-space: nowrap;
+}
+.minimal-play:hover .minimal-start-label,
+.minimal-play:focus-visible .minimal-start-label { background: #3b3b54; }
+.touch-options { min-width: 44px; min-height: 44px; justify-content: center; }
+.touch-settings .desktop-settings { min-width: 0; }
+.desktop-settings .setting-scene-mode { grid-template-columns: minmax(0, 1fr) auto; }
+.setting-scene-mode select {
+  min-height: 40px;
+  max-width: 100%;
+  padding: 4px 8px;
+  border: 1px solid #aebcc655;
+  border-radius: 8px;
+  font: inherit;
+  color: #f0e9f9;
+  background: #253541;
+}
+.audio-note {
+  position: absolute;
+  z-index: 4;
+  top: max(14%, 70px);
+  left: 50%;
+  transform: translateX(-50%);
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  width: max-content;
+  max-width: calc(100vw - 32px);
+  padding: 5px 12px;
+  border-radius: 12px;
+  border: 1px solid #bec4d64d;
+  background: #172633ed;
+  color: #e5e3dd;
+  font: 12px/1.45 var(--font-ui);
+}
+.audio-note button {
+  flex: none;
+  min-height: 32px;
+  color: #dfc8f6;
+  text-decoration: underline;
+}

@@ -29,7 +29,8 @@ for (const [width, height] of [[1366, 768], [1440, 900], [1920, 1080]]) test(`se
   });
   await expect(panel).toHaveAttribute("aria-modal", "false");
   await expect(panel).toHaveAttribute("data-side", "right");
-  await expect(panel.getByRole("combobox")).toHaveCount(0);
+  await expect(panel.getByRole("combobox")).toHaveCount(1);
+  await expect(panel.getByRole("combobox", { name: "Chế độ hiển thị" })).toHaveValue("auto");
   await expect(panel.getByRole("switch", {
     name: "Hiện số đếm",
     exact: true

@@ -60,6 +60,7 @@ export function Toolbar({
         ) : (
           <Play size={20} fill={"currentColor"} />
         )}
+        {!hasStarted && !session.starting && !panel && <span className="minimal-start-label" aria-hidden="true">Bắt đầu</span>}
       </button>
       <button
         className={"minimal-sound"}

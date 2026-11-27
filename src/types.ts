@@ -2,6 +2,7 @@ export type SynthSoundId = "rain" | "stream" | "brown";
 export type RecordingId = "rain-window" | "mouth-asmr" | "lego-asmr";
 export type SoundId = SynthSoundId | RecordingId;
 export type SheepSpeed = "slow" | "medium";
+export type SceneMode = "auto" | "light" | "audio";
 export type Quality = "low" | "balanced" | "high";
 /** Integer 1–720, or 0 for unlimited. Validate at configuration boundaries. */
 export type DurationMinutes = number;
@@ -10,6 +11,7 @@ export type FaceAppearance = { readonly canvas: HTMLCanvasElement; readonly revi
 export type SceneProps = {
   playing: boolean;
   editorOpen?: boolean;
+  light?: boolean;
   reduced: boolean;
   speed: SheepSpeed;
   reset: number;

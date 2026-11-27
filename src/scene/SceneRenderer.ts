@@ -205,7 +205,8 @@ export function createSceneRenderer(
     const width = host.clientWidth;
     const height = host.clientHeight;
     if (!width || !height) return;
-    const ratioLimit = quality.value === "low" ? 0.8 : quality.value === "balanced" ? (width < 700 ? 1 : 1.25) : 1.6;
+    const level = getProps().light ? "low" : quality.value;
+    const ratioLimit = level === "low" ? 0.8 : level === "balanced" ? (width < 700 ? 1 : 1.25) : 1.6;
     return { width, height, pixelRatio: Math.min(devicePixelRatio, ratioLimit) * experiment.scale };
   }
 
@@ -260,8 +261,12 @@ export function createSceneRenderer(
     queueResize();
   }
 
+  function effectiveQuality() {
+    return getProps().light ? "low" : quality.value;
+  }
   function applyQuality() {
-    const level = quality.value;
+    const level = effectiveQuality();
+    if (host.dataset.quality === level) return;
     moonLight.castShadow = level !== "low";
     renderer.shadowMap.enabled = level !== "low";
     moonLight.shadow.mapSize.setScalar(level === "high" ? 2048 : 1024);
@@ -273,6 +278,7 @@ export function createSceneRenderer(
     scheduleFrame();
   }
   function sync() {
+    applyQuality();
     previousFrameAt = performance.now();
     frameMonitor.suspend();
     reportCrossings(
@@ -337,6 +343,10 @@ export function createSceneRenderer(
     camera.lookAt(orbit.target);
     world.update(q.phase, AA.reduced, camera, q.activeSeconds);
     let Z = nA - previousFrameAt;
+    if (moonLight.castShadow && !shadowCache) {
+      shadowCache = cacheStaticShadows(renderer, scene, moonLight, camera, world.dynamicShadowRoots);
+      shadowPhase = NaN;
+    }
     const PA = moonLight.castShadow && (
       !moonLight.shadow.map || Number.isNaN(shadowPhase) ||
       (AA.playing ? nA - lastShadowAt >= experiment.shadowInterval : q.phase !== shadowPhase)
@@ -366,7 +376,7 @@ export function createSceneRenderer(
       renderer.info.render.calls,
       renderer.info.render.triangles,
     );
-    if (AA.playing && !firstFrameAfterResize && quality.observe(Z, nA)) applyQuality();
+    if (AA.playing && !AA.light && !firstFrameAfterResize && quality.observe(Z, nA)) applyQuality();
     firstFrameAfterResize = false;
     previousFrameAt = nA;
     renderedFrames++;
@@ -522,25 +532,16 @@ export function createSceneRenderer(
       }
       handle.setFace(getProps().face ?? null);
       if (
-        (world.quality(quality.value),
+        (world.quality(effectiveQuality()),
         world.resize(camera.aspect, host.clientHeight),
         world.update(4.4, getProps().reduced, camera),
         await renderer.compileAsync(scene, camera),
         !disposed)
       ) {
-        if (
-          ((shadowCache = cacheStaticShadows(
-            renderer,
-            scene,
-            moonLight,
-            camera,
-            world.dynamicShadowRoots,
-          )),
-          await renderer.compileAsync(scene, camera),
-          disposed)
-        ) {
-          shadowCache.dispose();
-          return;
+        if (moonLight.castShadow) {
+          shadowCache = cacheStaticShadows(renderer, scene, moonLight, camera, world.dynamicShadowRoots);
+          await renderer.compileAsync(scene, camera);
+          if (disposed) return;
         }
         ready = true;
         host.dataset.modelSource = "/assets/sheep.glb";
@@ -577,6 +578,8 @@ export function createSceneRenderer(
       disposeObject(scene);
       assets.dispose();
       renderer.dispose();
+      // Audio-only can be toggled repeatedly, including on devices with few WebGL contexts.
+      if (!contextLost) renderer.forceContextLoss();
       canvas.remove();
     },
   };

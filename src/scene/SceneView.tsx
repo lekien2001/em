@@ -12,21 +12,26 @@ export function SceneView(props: SceneProps) {
     [ready, setReady] = useState(false);
   useEffect(() => {
     if (!host.current) return;
-    const instance = createSceneRenderer(
-      host.current,
-      () => current.current,
-      setFallback,
-      setReady,
-    );
-    renderer.current = instance;
+    // Give the poster and playback controls a paint before initializing WebGL.
+    let startFrame = 0;
+    const firstPaint = requestAnimationFrame(() => {
+      startFrame = requestAnimationFrame(() => {
+        if (!host.current) return;
+        renderer.current = createSceneRenderer(
+          host.current, () => current.current, setFallback, setReady,
+        );
+      });
+    });
     return () => {
-      instance?.dispose();
+      cancelAnimationFrame(firstPaint);
+      cancelAnimationFrame(startFrame);
+      renderer.current?.dispose();
       renderer.current = undefined;
     };
   }, []);
   useEffect(
     () => renderer.current?.sync(),
-    [props.playing, props.reduced, props.speed, props.editorOpen],
+    [props.playing, props.reduced, props.speed, props.editorOpen, props.light],
   );
   useEffect(() => renderer.current?.home(), [props.reset]);
   useEffect(() => renderer.current?.setFace(props.face ?? null), [props.face]);

@@ -1,10 +1,10 @@
 import * as React from "react";
 import { sourceAssets } from "../assets/catalog";
-import { sounds } from "../audio/catalog";
+import { isRecording, sounds } from "../audio/catalog";
 import { SceneView as DL } from "../scene/SceneView";
 import { useRelaxationSession } from "../session/useRelaxationSession";
-import type { SheepSpeed } from "../types";
-import { SceneOptions } from "../ui/SceneOptions";
+import type { SceneMode, SheepSpeed } from "../types";
+import { readPreference, writePreference } from "../session/preferences";
 import { SessionPanels } from "../ui/SessionPanels";
 import { Toolbar } from "../ui/Toolbar";
 import { TouchControls } from "../ui/TouchControls";
@@ -21,13 +21,34 @@ import { DesktopSettings } from "../ui/DesktopSettings";
 import { useFeedback } from "../feedback/useFeedback";
 import { FeedbackPanel } from "../ui/FeedbackPanel";
 export function App() {
+  const [sceneMode, updateSceneMode] = React.useState<SceneMode>(() => {
+    const saved = readPreference("scene-mode", "auto");
+    return saved === "light" || saved === "audio" ? saved : "auto";
+  });
+  const [sceneReady, setSceneReady] = React.useState(false);
+  const [scenePending, setScenePending] = React.useState(sceneMode !== "audio");
+  function reportSceneReady(ready: boolean) {
+    setSceneReady(ready);
+    setScenePending(false);
+  }
+  function setSceneMode(mode: SceneMode) {
+    if (mode === sceneMode) return;
+    if (mode === "audio") reportSceneReady(false);
+    else if (sceneMode === "audio") setScenePending(true);
+    updateSceneMode(mode);
+    writePreference("scene-mode", mode);
+  }
   const favorites = useFavorites();
   const feedback = useFeedback();
   const [endDimDismissed, setEndDimDismissed] = React.useState(false);
   const personalFace = usePersonalFace();
   const barRef = React.useRef<HTMLDivElement>(null);
-  let session = useRelaxationSession(),
-    [count, setCount] = React.useState(0),
+  const session = useRelaxationSession();
+  const loadingRecording = session.activeSounds.some(sound =>
+    isRecording(sound) && session.playback.channels[sound] === "loading");
+  const unavailableRecording = session.activeSounds.some(sound =>
+    isRecording(sound) && session.playback.channels[sound] === "unavailable");
+  let [count, setCount] = React.useState(0),
     [showCount, setShowCount] = React.useState(
       () => !matchMedia("(hover: hover) and (pointer: fine)").matches,
     ),
@@ -39,12 +60,11 @@ export function App() {
       () => matchMedia("(prefers-reduced-motion: reduce)").matches,
     ),
     [sleep, setSleep] = React.useState(false),
-    [sceneReady, setSceneReady] = React.useState(false),
     [panel, setPanel] = React.useState<Panel>(null),
     immersion = useImmersiveControls({
       playing: session.playing,
       sleep: sleep,
-      blocked: !!panel || !!session.error || !!session.mixError || session.starting || session.ended,
+      blocked: !!panel || !!session.error || !!session.mixError || session.starting || session.ended || scenePending || loadingRecording,
       wake: () => {
         setSleep(false);
         if (session.ended) setEndDimDismissed(true);
@@ -58,7 +78,12 @@ export function App() {
     session.playing && setHasStarted(true);
   }, [session.playing]);
   let currentSound = sounds.find((x) => x.id === session.sound) ?? sounds[0],
-    closePanel = () => setPanel(null);
+    closePanel = () => {
+      if (!immersion.desktop && (panel === "face" || panel === "favorites" || panel === "feedback" || panel === "about")) {
+        requestAnimationFrame(() => document.querySelector<HTMLButtonElement>(".touch-options")?.focus());
+      }
+      setPanel(null);
+    };
   React.useEffect(() => {
     let x = matchMedia("(prefers-reduced-motion: reduce)"),
       L = () => setReduced(x.matches);
@@ -84,21 +109,7 @@ export function App() {
     setEndDimDismissed(false);
     session.toggle();
   }
-  let sceneOptions = (
-    <SceneOptions
-      immersion={immersion}
-      reduced={reduced}
-      sceneReady={sceneReady}
-      setReduced={setReduced}
-      setReset={setReset}
-      setShowCount={setShowCount}
-      setSpeed={setSpeed}
-      setPanel={setPanel}
-      showCount={showCount}
-      speed={speed}
-    />
-  );
-  const desktopSettings = (
+  const settings = (
     <DesktopSettings
       speed={speed}
       setSpeed={setSpeed}
@@ -107,6 +118,9 @@ export function App() {
       showCount={showCount}
       setShowCount={setShowCount}
       sceneReady={sceneReady}
+      sceneMode={sceneMode}
+      setSceneMode={setSceneMode}
+      openAbout={!immersion.desktop ? () => setPanel("about") : undefined}
       faceApplied={!!personalFace.photo}
       openFavorites={() => setPanel("favorites")}
       openFeedback={() => setPanel("feedback")}
@@ -142,6 +156,7 @@ export function App() {
     <main
       className={`app ${sleep ? "is-sleeping" : ""} ${session.ended ? "has-ended" : ""} ${immersion.desktop ? "desktop-immersion" : ""} ${immersion.hidden ? "is-immersed" : ""} ${immersion.concealed ? "ui-concealed" : ""} ${reduced ? "reduce-motion" : ""}`}
       data-controls-hidden={immersion.hidden}
+      data-scene-mode={sceneMode}
       data-playing={session.playing}
       data-remaining={session.remaining ?? "unlimited"}
       data-fade={session.fade.toFixed(3)}
@@ -159,22 +174,13 @@ export function App() {
           x.key !== "Tab" && (x.preventDefault(), x.stopPropagation()));
       }}
     >
-      <React.Suspense
-        fallback={
-          <div className={"world"}>
-            <img
-              className={"scene-poster"}
-              src={sourceAssets.landscape.url}
-              alt={""}
-              aria-hidden={"true"}
-            />
-            <p className={"scene-status"} role={"status"}>
-              {"Một khoảng bình yên đang đến…"}
-            </p>
-          </div>
-        }
-      >
+      {sceneMode === "audio" ? (
+        <div className="world world-fallback" data-scene-kind="audio-only">
+          <img className="scene-poster" src={sourceAssets.landscape.url} alt="" aria-hidden="true" />
+        </div>
+      ) : (
         <DL
+          light={sceneMode === "light"}
           playing={session.playing}
           editorOpen={panel === "face"}
           reduced={reduced}
@@ -182,11 +188,11 @@ export function App() {
           reset={reset}
           sessionId={sessionId}
           onCount={() => setCount((x) => x + 1)}
-          onReady={setSceneReady}
+          onReady={reportSceneReady}
           face={personalFace.photo?.face ?? null}
           onFaceError={personalFace.setError}
         />
-      </React.Suspense>
+      )}
       <div className={"scene-shade"} aria-hidden={"true"} />
       <div className={"sleep-shade"} aria-hidden={"true"}
         style={{ opacity: Math.max(sleep ? .7 : 0, automaticDim) }} />
@@ -202,7 +208,7 @@ export function App() {
               <span>{"☾"}</span>
             </div>
           )}
-          {showCount && (
+          {showCount && sceneMode !== "audio" && (
             <div
               {...immersiveProps}
               className={"minimal-count sheep-count"}
@@ -226,15 +232,14 @@ export function App() {
       ) : (
         <TouchControls
           count={count}
+          hasStarted={hasStarted}
           currentSound={currentSound}
           immersiveProps={immersiveProps}
-          sceneOptions={sceneOptions}
           sceneReady={sceneReady}
           session={session}
           setPanel={setPanel}
           setReset={setReset}
-          setSleep={setSleep}
-          showCount={showCount}
+          showCount={showCount && sceneMode !== "audio"}
           timerLabel={timerLabel}
           toggleSession={toggleSession}
         />
@@ -247,10 +252,23 @@ export function App() {
           <span>{"Chạm hoặc nhấn phím để hiện điều khiển"}</span>
         </p>
       )}
+      {!panel && !sleep && !immersion.concealed && !session.mixError &&
+        (loadingRecording || session.playback.fallbackRain || unavailableRecording) && (
+          <div className="audio-note">
+            <span role="status">{session.playback.fallbackRain
+              ? loadingRecording ? "Đang phát Mưa nhẹ trong lúc tải…" : "Bản thu chưa phát được. Đang nghe Mưa nhẹ."
+              : loadingRecording ? "Đang tải bản thu…" : "Một bản thu chưa phát được; những âm khác vẫn phát."}</span>
+            {!loadingRecording && unavailableRecording && !session.playback.fallbackRain
+              ? <button type="button" onClick={() => setPanel("library")}>Âm thanh</button>
+              : <button type="button" onClick={() => session.setSound("rain")}>
+                {session.playback.fallbackRain ? "Giữ Mưa nhẹ" : "Dùng Mưa nhẹ"}</button>}
+          </div>
+        )}
       {session.error && (
         <div className={"audio-error"} role={"alert"}>
           {session.error}
           <button onClick={toggleSession}>{"Thử lại"}</button>
+          <button onClick={() => { session.setSound("rain"); toggleSession(); }}>{"Dùng Mưa nhẹ"}</button>
           <button onClick={() => setPanel("library")}>{"Chọn bài khác"}</button>
         </div>
       )}
@@ -264,13 +282,14 @@ export function App() {
 
       {immersion.desktop ? (
         <DesktopPanels panel={panel} barRef={barRef} closePanel={closePanel} session={session} timerLabel={timerLabel}
-          settings={desktopSettings} favorites={favoritesContent} feedback={feedbackContent} backToOptions={() => setPanel("options")} />
+          settings={settings} favorites={favoritesContent} feedback={feedbackContent} backToOptions={() => setPanel("options")} />
       ) : <SessionPanels
         closePanel={closePanel}
         immersion={immersion}
         panel={panel}
         session={session}
         toggleSession={toggleSession}
+        settings={settings}
         favorites={favoritesContent}
         feedback={feedbackContent}
       />}

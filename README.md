@@ -33,6 +33,8 @@ Phiên bản 0.7.0 thêm **Âm thanh → Trộn**, hẹn giờ tùy chỉnh 1–
 
 Phiên bản 0.7.1 chuẩn hóa focus, kích thước và căn chỉnh điều khiển desktop; thẻ phiên yêu thích có bố cục đổi tên/xác nhận xóa riêng và trả focus đúng sau thao tác. Chi tiết tại [docs/control-polish.md](docs/control-polish.md).
 
+Phiên bản 0.8.0 ưu tiên nút **Bắt đầu**, thêm **Tùy chọn → Chế độ hiển thị: Tự động / Nhẹ / Chỉ âm thanh** và giữ âm đang nghe khi bản thu thay thế lỗi. [Thay đổi, phép đo và cách nghiệm thu](docs/first-listen.md).
+
 Playwright tự khởi động build/preview khi chưa có preview đang chạy. Trên môi trường có Chromium ở `/usr/bin/chromium`, kiểm thử dùng trình duyệt đó; nơi khác chạy `npx playwright install chromium` trước. Có thể chỉ định trình duyệt bằng `CHROMIUM_PATH`. Các kiểm thử WebGL dùng SwiftShader để chạy ổn định trong cloud, không xác nhận FPS GPU máy thật.
 
 `npm run demo` tạo **`artifacts/em-final.html`** nhúng toàn bộ mã, ảnh, GLB và âm thanh tổng hợp, mở độc lập khi không có mạng. Script kiểm tra offline và phục hồi nguồn cần Chromium hệ thống như môi trường cloud.

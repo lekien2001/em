@@ -409,6 +409,7 @@ for (const viewport of [{
       } as any;
     });
     await page.goto("/");
+    await page.getByRole("button", { name: "Tùy chọn", exact: true }).tap();
     await page.getByRole("button", {
       name: "Mặt cừu của bạn",
       exact: true

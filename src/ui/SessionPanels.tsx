@@ -11,6 +11,7 @@ export function SessionPanels({
   closePanel,
   panel,
   session,
+  settings,
   favorites,
   feedback,
 }: Pick<
@@ -20,10 +21,11 @@ export function SessionPanels({
   | "panel"
   | "session"
   | "toggleSession"
-> & { favorites: ReactNode; feedback: ReactNode }) {
+> & { settings: ReactNode; favorites: ReactNode; feedback: ReactNode }) {
   return (
     <>
       {panel === "library" && <Dialog title="Âm thanh" close={closePanel}><SoundPicker session={session} close={closePanel} /></Dialog>}
+      {panel === "options" && <Dialog title="Tùy chọn" close={closePanel} className="touch-settings">{settings}</Dialog>}
       {panel === "timer" && <Dialog title="Hẹn giờ" close={closePanel}><TimerControls session={session} /></Dialog>}
       {panel === "favorites" && <Dialog title="Phiên yêu thích" close={closePanel}>{favorites}</Dialog>}
       {panel === "feedback" && <Dialog title="Góp ý" className="feedback-dialog" close={closePanel} compact>{feedback}</Dialog>}

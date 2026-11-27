@@ -1,5 +1,5 @@
 import type { Dispatch, SetStateAction } from "react";
-import type { SheepSpeed } from "../types";
+import type { SceneMode, SheepSpeed } from "../types";
 import { ChevronDown, Moon, ResetCamera } from "./icons";
 function SettingSwitch({
   label,
@@ -23,6 +23,9 @@ export function DesktopSettings({
   setShowCount,
   reset,
   sceneReady,
+  sceneMode,
+  setSceneMode,
+  openAbout,
   dim,
   openFace,
   faceApplied,
@@ -37,12 +40,16 @@ export function DesktopSettings({
   setShowCount: Dispatch<SetStateAction<boolean>>;
   reset(): void;
   sceneReady: boolean;
+  sceneMode: SceneMode;
+  setSceneMode(mode: SceneMode): void;
+  openAbout?(): void;
   dim(): void;
   openFace(): void;
   faceApplied: boolean;
   openFavorites(): void;
   openFeedback(): void;
 }) {
+  const audioOnly = sceneMode === "audio";
   return <div className="desktop-settings">
     <section aria-label="Cảnh"><h3>Cảnh</h3>
       <div className="setting-row setting-speed"><span>Tốc độ cừu</span><div className="speed-segments" role="radiogroup" aria-label="Tốc độ cừu">
@@ -51,6 +58,15 @@ export function DesktopSettings({
         </label>)}
       </div></div>
       {reduced && <p className="setting-help">Cố định ở Chậm khi giảm chuyển động.</p>}
+      <div className="setting-row setting-scene-mode">
+        <label htmlFor="em-scene-mode">Chế độ hiển thị</label>
+        <select id="em-scene-mode" value={sceneMode} onChange={event => setSceneMode(event.target.value as SceneMode)}>
+          <option value="auto">Tự động</option>
+          <option value="light">Nhẹ</option>
+          <option value="audio">Chỉ âm thanh</option>
+        </select>
+      </div>
+      {audioOnly && <p className="setting-help">Dùng ảnh tĩnh. Âm thanh và hẹn giờ vẫn hoạt động.</p>}
       <SettingSwitch label="Hiện số đếm" checked={showCount} change={() => setShowCount(x => !x)} />
       <button className="setting-row setting-action" onClick={reset} disabled={!sceneReady}><span>Về góc ban đầu</span><span className="setting-slot" aria-hidden="true"><ResetCamera size={18} /></span></button>
     </section>
@@ -60,11 +76,12 @@ export function DesktopSettings({
     </section>
     <section aria-label="Cá nhân hóa"><h3>Cá nhân hóa</h3>
       <button className="setting-row setting-action" onClick={openFavorites}><span>Phiên yêu thích</span><span className="setting-slot" aria-hidden="true"><ChevronDown className="setting-chevron" size={18} /></span></button>
-      <button className="setting-row setting-face" aria-label="Mặt cừu của bạn" onClick={openFace}>
+      <button className="setting-row setting-face" aria-label="Mặt cừu của bạn" onClick={openFace} disabled={audioOnly}>
         <span><span>Mặt cừu của bạn</span><small>{faceApplied ? "Đã thêm ảnh" : "Chưa chọn ảnh"}</small></span><span className="setting-slot" aria-hidden="true"><ChevronDown className="setting-chevron" size={18} /></span>
       </button>
     </section>
     <section aria-label="Phản hồi">
+      {openAbout && <button className="setting-row setting-action" onClick={openAbout}>Về Êm</button>}
       <button className="setting-row setting-action" onClick={openFeedback}><span>Góp ý</span><span className="setting-slot" aria-hidden="true"><ChevronDown className="setting-chevron" size={18} /></span></button>
     </section>
   </div>;

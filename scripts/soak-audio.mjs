@@ -6,7 +6,7 @@ import { createHash } from 'node:crypto';
 const expect = baseExpect.configure({ timeout: 60000 });
 await build({ entryPoints: ['tests/support/lifecycle-harness.tsx'], bundle: true, minify: true, target: 'es2022', define: { 'process.env.NODE_ENV': '"production"' }, format: 'iife', outfile: 'dist/soak-qa.js' });
 await writeFile('dist/soak-qa.html', '<!doctype html><html lang="vi"><head><meta name="viewport" content="width=device-width,initial-scale=1"><link rel="icon" href="data:,"><link rel="stylesheet" href="/style.css"></head><body><div id="root" class="app"></div><script src="/soak-qa.js"></script></body></html>');
-const browser = await chromium.launch({ executablePath: '/usr/bin/chromium', args: ['--no-sandbox', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--enable-precise-memory-info'] });
+const browser = await chromium.launch({ executablePath: process.env.CHROMIUM_PATH || '/usr/bin/chromium', args: ['--no-sandbox', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--enable-precise-memory-info'] });
 const report = { clock: 'real wall time and AudioContext.currentTime', renderer: 'SwiftShader: stability check, not a hardware FPS benchmark', appSha256: createHash('sha256').update(await readFile('dist/em.js')).digest('hex'), samples: [], errors: [], completed: false };
 try {
   const page = await browser.newPage({ viewport: { width: 1366, height: 768 } });

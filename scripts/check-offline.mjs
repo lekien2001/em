@@ -9,7 +9,7 @@ const expect=playwrightExpect.configure({timeout:30000});
 async function activate(locator){await locator.focus();await locator.press('Enter');}
 const file=process.argv[2]||'artifacts/em-final.html',html=await readFile(file,'utf8');
 await rm('artifacts/offline.json',{force:true});
-const browser=await chromium.launch({executablePath:'/usr/bin/chromium',args:['--no-sandbox','--use-angle=swiftshader','--enable-unsafe-swiftshader']});
+const browser=await chromium.launch({executablePath:process.env.CHROMIUM_PATH||'/usr/bin/chromium',args:['--no-sandbox','--use-angle=swiftshader','--enable-unsafe-swiftshader']});
 const errors=[],network=[];
 try{
  const context=await browser.newContext({offline:true,viewport:{width:1440,height:900}}),page=await context.newPage();page.setDefaultTimeout(180000);

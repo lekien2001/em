@@ -56,6 +56,7 @@ export function SoundPicker({
       </div>;
         })}<p className="popover-note">Giữ ít nhất một âm thanh. Âm lượng tổng điều chỉnh toàn bộ bản phối.</p></div>}
     </div>
+    <p className="popover-note">Khi khóa màn hình, trình duyệt có thể ngắt âm thanh.</p>
     {session.mixError && <p className="form-error" role="alert">{session.mixError}</p>}
     {session.playback.fallbackRain && <p className="popover-note" role="status">
       Đang phát Mưa nhẹ tổng hợp.{Object.values(session.playback.channels).includes("loading") && " Âm đã chọn sẽ hòa vào khi tải xong."}

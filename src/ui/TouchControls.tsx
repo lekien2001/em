@@ -1,17 +1,12 @@
 import * as React from "react";
-import { sounds } from "../audio/catalog";
 import {
-  ArrowUpRight,
   ChevronDown,
   CloseIcon,
-  Info,
-  Moon,
   Move,
+  MoreHorizontal,
   Music,
   Pause,
   Play,
-  SkipBack,
-  SkipForward,
   Timer,
   Volume,
   VolumeOff,
@@ -20,13 +15,12 @@ import type { ControlsProps } from "./types";
 export function TouchControls({
   count,
   currentSound,
+  hasStarted,
   immersiveProps,
-  sceneOptions,
   sceneReady,
   session,
   setPanel,
   setReset,
-  setSleep,
   showCount,
   timerLabel,
   toggleSession,
@@ -34,13 +28,12 @@ export function TouchControls({
   ControlsProps,
   | "count"
   | "currentSound"
+  | "hasStarted"
   | "immersiveProps"
-  | "sceneOptions"
   | "sceneReady"
   | "session"
   | "setPanel"
   | "setReset"
-  | "setSleep"
   | "showCount"
   | "timerLabel"
   | "toggleSession"
@@ -60,24 +53,8 @@ export function TouchControls({
           {"êm"}
           <span>{"☾"}</span>
         </a>
-        <nav aria-label={"Điều hướng chính"}>
-          <button
-            className={"nav-active"}
-            onClick={() => {
-              setReset((x) => x + 1);
-            }}
-          >
-            {"Không gian"}
-            <span />
-          </button>
-          <button onClick={() => setPanel("library")}>
-            {"Thư viện "}
-            <ArrowUpRight size={14} />
-          </button>
-        </nav>
-        <button className={"night-button"} onClick={() => setSleep(true)}>
-          <Moon size={17} />
-          <span>{"Chế độ ngủ"}</span>
+        <button className="night-button touch-options" aria-label="Tùy chọn" aria-haspopup="dialog" onClick={() => setPanel("options")}>
+          <MoreHorizontal size={23} />
         </button>
       </header>
       <section
@@ -107,13 +84,12 @@ export function TouchControls({
           {session.starting ? <CloseIcon size={15} /> : <Play size={15} fill={"currentColor"} />}
           {session.starting
             ? "Hủy mở âm thanh"
-            : count
+            : hasStarted
               ? "Tiếp tục thư giãn"
               : "Bắt đầu thư giãn"}
         </button>
       )}
       <div {...immersiveProps} className={"bottom-ui"}>
-        {sceneOptions}
         <section className={"player"} aria-label={"Trình phát thư giãn"}>
           <button
             className={"now-playing sleep-hide"}
@@ -142,22 +118,6 @@ export function TouchControls({
           </button>
           <div className={"play-section"}>
             <button
-              className={"skip-button sleep-hide"}
-              aria-label={"Âm thanh trước"}
-              onClick={() =>
-                session.setSound(
-                  sounds[
-                    (sounds.findIndex((x) => x.id === session.sound) +
-                      sounds.length -
-                      1) %
-                      sounds.length
-                  ].id,
-                )
-              }
-            >
-              <SkipBack size={22} fill={"currentColor"} />
-            </button>
-            <button
               data-pause={true}
               className={"play-button"}
               onClick={toggleSession}
@@ -172,20 +132,6 @@ export function TouchControls({
               ) : (
                 <Play size={23} fill={"currentColor"} />
               )}
-            </button>
-            <button
-              className={"skip-button sleep-hide"}
-              aria-label={"Âm thanh tiếp theo"}
-              onClick={() =>
-                session.setSound(
-                  sounds[
-                    (sounds.findIndex((x) => x.id === session.sound) + 1) %
-                      sounds.length
-                  ].id,
-                )
-              }
-            >
-              <SkipForward size={22} fill={"currentColor"} />
             </button>
           </div>
           <div className={"volume-control sleep-hide"}>
@@ -229,13 +175,6 @@ export function TouchControls({
             </span>
             <ChevronDown size={14} />
           </button>
-          <button
-            className={"library-button sleep-hide"}
-            onClick={() => setPanel("library")}
-            aria-label={"Mở thư viện âm thanh"}
-          >
-            <Music size={19} />
-          </button>
         </section>
         <footer className={"footer sleep-hide"}>
           <span>
@@ -244,10 +183,6 @@ export function TouchControls({
               ? "Kéo để ngắm nhìn · Cuộn để gần hơn"
               : "Một khoảng lặng, theo cách của bạn"}
           </span>
-          <button onClick={() => setPanel("about")}>
-            {"Một chút bình yên, mỗi đêm "}
-            <Info size={13} />
-          </button>
         </footer>
       </div>
     </>

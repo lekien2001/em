@@ -9,10 +9,11 @@ export type Recording = {
 };
 
 const storage = "https://raw.githubusercontent.com/lekien2001/storage/14888842e25dc27a61494dab79b44b99b5c553d8/";
+// Fixed trims from the source recordings, with peak headroom for loops and mixing.
 const recordings: Record<RecordingId, Recording> = {
-  "rain-window": { url: `${storage}gingerleegalaxy_1-rainy-window-sleep-sounds-12-asmr-247407.mp3`, start: .25, end: 119.4, overlap: 1.5, gain: 1 },
-  "mouth-asmr": { url: `${storage}wet-mouth-sounds-asmr-2-by-babydolldaydreams-royalty-free-music-614592.mp3`, start: 0, end: 52.5, overlap: .45, gain: 1.4 },
-  "lego-asmr": { url: `${storage}wingsoarstudio-looking-through-lego-box-fast-2-sound-effect-620454.mp3`, start: .7, end: 19.55, overlap: .16, gain: .7 },
+  "rain-window": { url: `${storage}gingerleegalaxy_1-rainy-window-sleep-sounds-12-asmr-247407.mp3`, start: .25, end: 119.4, overlap: 1.5, gain: .72 },
+  "mouth-asmr": { url: `${storage}wet-mouth-sounds-asmr-2-by-babydolldaydreams-royalty-free-music-614592.mp3`, start: 0, end: 52.5, overlap: .45, gain: 1.75 },
+  "lego-asmr": { url: `${storage}wingsoarstudio-looking-through-lego-box-fast-2-sound-effect-620454.mp3`, start: .7, end: 19.55, overlap: .16, gain: .4 },
 };
 
 export function isRecording(id: SoundId): id is RecordingId {

@@ -1,4 +1,4 @@
-import type { Dispatch, ReactNode, RefObject, SetStateAction } from "react";
+import type { Dispatch, RefObject, SetStateAction } from "react";
 import type { Sound } from "../audio/catalog";
 import type { RelaxationSession } from "../session/useRelaxationSession";
 import type { SheepSpeed } from "../types";
@@ -28,7 +28,6 @@ export type ControlsProps = {
     "data-immersive-ui": boolean;
     inert: boolean;
   };
-  sceneOptions: ReactNode;
   barRef: RefObject<HTMLDivElement | null>;
   setReset: Dispatch<SetStateAction<number>>;
   setShowCount: Dispatch<SetStateAction<boolean>>;
