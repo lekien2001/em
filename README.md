@@ -35,6 +35,8 @@ Phiên bản 0.7.1 chuẩn hóa focus, kích thước và căn chỉnh điều k
 
 Phiên bản 0.8.0 ưu tiên nút **Bắt đầu**, thêm **Tùy chọn → Chế độ hiển thị: Tự động / Nhẹ / Chỉ âm thanh** và giữ âm đang nghe khi bản thu thay thế lỗi. [Thay đổi, phép đo và cách nghiệm thu](docs/first-listen.md).
 
+Phiên bản 0.8.1 thêm **⋯ → Phiên thư giãn** với ba mẫu: **Nghỉ 5 phút** (Mưa nhẹ, tắt dần 15 giây), **Tập trung 25 phút** (Brown noise, 15 giây) và **Trước khi ngủ 30 phút** (Mưa nhẹ, 3 phút). Chọn mẫu đặt lại hẹn giờ và tạm dừng để bạn tự bấm Bắt đầu. Mẫu không ghi đè phiên yêu thích, mức âm lượng hay tùy chọn cảnh.
+
 Playwright tự khởi động build/preview khi chưa có preview đang chạy. Trên môi trường có Chromium ở `/usr/bin/chromium`, kiểm thử dùng trình duyệt đó; nơi khác chạy `npx playwright install chromium` trước. Có thể chỉ định trình duyệt bằng `CHROMIUM_PATH`. Các kiểm thử WebGL dùng SwiftShader để chạy ổn định trong cloud, không xác nhận FPS GPU máy thật.
 
 `npm run demo` tạo **`artifacts/em-final.html`** nhúng toàn bộ mã, ảnh, GLB và âm thanh tổng hợp, mở độc lập khi không có mạng. Script kiểm tra offline và phục hồi nguồn cần Chromium hệ thống như môi trường cloud.

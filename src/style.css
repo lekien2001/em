@@ -2280,3 +2280,30 @@ button.setting-row:hover:not(:disabled) { background: #ffffff08; }
   color: #dfc8f6;
   text-decoration: underline;
 }
+
+.session-presets { display: grid; gap: 11px; font: 14px/1.5 var(--font-ui); }
+.session-presets .popover-note { margin: 0; }
+.session-preset-list { display: grid; gap: 8px; }
+.session-preset {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-height: 52px;
+  width: 100%;
+  padding: 10px 12px;
+  border: 1px solid #b8c9ce30;
+  border-radius: 12px;
+  background: #ffffff06;
+  color: #e7e8e7;
+  text-align: left;
+}
+.session-preset:hover { background: #ffffff10; }
+.session-preset strong, .session-preset small { display: block; }
+.session-preset strong { font-weight: 500; }
+.session-preset small { margin-top: 3px; color: #b8c7cf; font: 12px/1.4 var(--font-ui); }
+.session-preset > svg { flex: none; }
+
+.presets-backdrop { padding-block-end: 14px; }
+.presets-dialog.modal { max-height: calc(100svh - 108px); }
+.presets-dialog .modal-heading { margin-bottom: 8px; }

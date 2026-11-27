@@ -141,7 +141,7 @@ for (const [width, height] of [[1366, 768], [1440, 900], [1920, 1080]]) {
         }));
         expect(Math.max(...slots.map(s => s.center)) - Math.min(...slots.map(s => s.center))).toBeLessThanOrEqual(1);
         expect(slots.every(s => s.dx <= 1 && s.dy <= 1)).toBe(true);
-        await expect(page.locator('.desktop-settings .setting-chevron')).toHaveCount(3);
+        await expect(page.locator('.desktop-settings .setting-chevron')).toHaveCount(4);
         expect(await page.locator('.desktop-settings .setting-chevron').evaluateAll(els => els.every(el => el.tagName.toLowerCase() === 'svg'))).toBe(true);
         await page.getByRole('switch', { name: 'Giảm chuyển động' }).click();
         await alignedPanel(settingsPanel, settingsLeftEdges, '.setting-slot, .speed-segments');

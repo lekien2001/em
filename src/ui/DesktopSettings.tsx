@@ -29,6 +29,7 @@ export function DesktopSettings({
   dim,
   openFace,
   faceApplied,
+  openPresets,
   openFavorites,
   openFeedback,
 }: {
@@ -46,6 +47,7 @@ export function DesktopSettings({
   dim(): void;
   openFace(): void;
   faceApplied: boolean;
+  openPresets(): void;
   openFavorites(): void;
   openFeedback(): void;
 }) {
@@ -71,6 +73,7 @@ export function DesktopSettings({
       <button className="setting-row setting-action" onClick={reset} disabled={!sceneReady}><span>Về góc ban đầu</span><span className="setting-slot" aria-hidden="true"><ResetCamera size={18} /></span></button>
     </section>
     <section aria-label="Thư giãn"><h3>Thư giãn</h3>
+      <button className="setting-row setting-action" onClick={openPresets}><span>Phiên thư giãn</span><span className="setting-slot" aria-hidden="true"><ChevronDown className="setting-chevron" size={18} /></span></button>
       <SettingSwitch label="Giảm chuyển động" checked={reduced} change={() => setReduced(x => !x)} />
       <button className="setting-row setting-action" onClick={dim}><span>Làm tối cảnh</span><span className="setting-slot" aria-hidden="true"><Moon size={18} /></span></button>
     </section>

@@ -14,8 +14,10 @@ import { FaceEditor } from "../face/FaceEditor";
 import { usePersonalFace } from "../face/usePersonalFace";
 import { DesktopPanels } from "../ui/DesktopPanels";
 import { useFavorites } from "../session/useFavorites";
-import { formatRemaining, type FavoriteConfig } from "../session/config";
+import { formatRemaining, singleMix, type FavoriteConfig } from "../session/config";
 import type { Favorite } from "../session/favorites";
+import type { SessionPreset } from "../session/presets";
+import { SessionPresetsPanel } from "../ui/SessionPresetsPanel";
 import { FavoritesPanel } from "../ui/FavoritesPanel";
 import { DesktopSettings } from "../ui/DesktopSettings";
 import { useFeedback } from "../feedback/useFeedback";
@@ -79,7 +81,7 @@ export function App() {
   }, [session.playing]);
   let currentSound = sounds.find((x) => x.id === session.sound) ?? sounds[0],
     closePanel = () => {
-      if (!immersion.desktop && (panel === "face" || panel === "favorites" || panel === "feedback" || panel === "about")) {
+      if (!immersion.desktop && (panel === "face" || panel === "presets" || panel === "favorites" || panel === "feedback" || panel === "about")) {
         requestAnimationFrame(() => document.querySelector<HTMLButtonElement>(".touch-options")?.focus());
       }
       setPanel(null);
@@ -122,6 +124,7 @@ export function App() {
       setSceneMode={setSceneMode}
       openAbout={!immersion.desktop ? () => setPanel("about") : undefined}
       faceApplied={!!personalFace.photo}
+      openPresets={() => setPanel("presets")}
       openFavorites={() => setPanel("favorites")}
       openFeedback={() => setPanel("feedback")}
       reset={() => { closePanel(); setReset(x => x + 1); }}
@@ -146,6 +149,25 @@ export function App() {
     setEndDimDismissed(false);
     closePanel();
   }
+  function applyPreset(preset: SessionPreset) {
+    const current = session.getConfiguration();
+    session.applyConfiguration({
+      ...current,
+      mix: singleMix(preset.sound, current.mix),
+      duration: preset.minutes,
+      fadeSeconds: preset.fadeSeconds,
+    });
+    setHasStarted(false);
+    setSleep(false);
+    setEndDimDismissed(false);
+    setPanel(null);
+    // The preset panel closes on touch as well; return focus to the next action.
+    requestAnimationFrame(() => {
+      document.querySelector<HTMLButtonElement>(".start-button, .minimal-play, .play-button")?.focus({ preventScroll: true });
+    });
+  }
+  const presetsContent = <SessionPresetsPanel apply={applyPreset}
+    back={immersion.desktop ? undefined : () => setPanel("options")} />;
   const favoritesContent = (
     <FavoritesPanel favorites={favorites} current={configuration} apply={applyFavorite}
       back={immersion.desktop ? undefined : closePanel} />
@@ -282,7 +304,7 @@ export function App() {
 
       {immersion.desktop ? (
         <DesktopPanels panel={panel} barRef={barRef} closePanel={closePanel} session={session} timerLabel={timerLabel}
-          settings={settings} favorites={favoritesContent} feedback={feedbackContent} backToOptions={() => setPanel("options")} />
+          settings={settings} presets={presetsContent} favorites={favoritesContent} feedback={feedbackContent} backToOptions={() => setPanel("options")} />
       ) : <SessionPanels
         closePanel={closePanel}
         immersion={immersion}
@@ -290,6 +312,7 @@ export function App() {
         session={session}
         toggleSession={toggleSession}
         settings={settings}
+        presets={presetsContent}
         favorites={favoritesContent}
         feedback={feedbackContent}
       />}

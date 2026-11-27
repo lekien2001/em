@@ -10,11 +10,13 @@ export function DesktopPanels({
   closePanel,
   session,
   settings,
+  presets,
   favorites,
   feedback,
   backToOptions,
 }: Pick<ControlsProps, "panel" | "barRef" | "closePanel" | "session" | "timerLabel"> & {
   settings: ReactNode;
+  presets: ReactNode;
   favorites: ReactNode;
   feedback: ReactNode;
   backToOptions(): void;
@@ -25,6 +27,7 @@ export function DesktopPanels({
     volume: "Âm lượng",
     timer: "Hẹn giờ",
     options: "Tùy chọn",
+    presets: "Phiên thư giãn",
     favorites: "Phiên yêu thích",
     feedback: "Góp ý",
   };
@@ -35,6 +38,7 @@ export function DesktopPanels({
   return <AnchoredPanel key={panel} panel={panel} title={titles[panel]} barRef={barRef} close={closePanel}
     back={panel !== "options" && panelTrigger(panel) === "options" ? backToOptions : undefined}>
     {panel === "options" && settings}
+    {panel === "presets" && presets}
     {panel === "favorites" && favorites}
     {panel === "feedback" && feedback}
     {panel === "library" && <SoundPicker session={session} close={close} />}
