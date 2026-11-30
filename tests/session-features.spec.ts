@@ -410,6 +410,54 @@ test("touch timer keeps equal duration buttons and a fixed close button at 320 p
   }
 });
 
+test("touch dialogs keep the heading and close button in view while scrolling at 320 px", async ({ browser }) => {
+  const context = await browser.newContext({ viewport: { width: 320, height: 680 }, hasTouch: true, isMobile: true });
+  try {
+    const page = await context.newPage();
+    await load(page);
+    const checkClose = async (title: string) => {
+      const dialog = page.getByRole("dialog", { name: title, exact: true });
+      const close = dialog.getByRole("button", { name: "Đóng", exact: true });
+      const heading = dialog.getByRole("heading", { name: title, exact: true });
+      const body = dialog.locator(":scope > :not(.modal-heading)");
+      await dialog.evaluate(async el => { await Promise.allSettled(el.getAnimations().map(animation => animation.finished)); });
+      await body.evaluate(el => { el.scrollTop = 0; });
+      const before = (await close.boundingBox())!;
+      const scrolled = await body.evaluate(el => {
+        el.scrollTop = el.scrollHeight;
+        return el.scrollTop;
+      });
+      expect(scrolled).toBeGreaterThan(0);
+      await expect(heading).toBeInViewport({ ratio: 1 });
+      await expect(close).toBeInViewport({ ratio: 1 });
+      expect((await close.boundingBox())!.y).toBeCloseTo(before.y, 0);
+      await close.tap();
+      await expect(dialog).toHaveCount(0);
+    };
+
+    const sounds = page.getByRole("button", { name: /^Chọn âm thanh/ });
+    await sounds.tap();
+    await checkClose("Âm thanh");
+    await sounds.tap();
+    await page.getByRole("tab", { name: "Trộn", exact: true }).tap();
+    await checkClose("Âm thanh");
+    await button(page, "Tùy chọn").tap();
+    await checkClose("Tùy chọn");
+    await button(page, "Tùy chọn").tap();
+    await button(page, "Phiên yêu thích").tap();
+    await page.getByLabel("Lưu cấu hình hiện tại").fill("Phiên thử trong kiểm thử");
+    await button(page, "Lưu").tap();
+    await expect(page.getByRole("article", { name: "Phiên thử trong kiểm thử" })).toBeVisible();
+    await checkClose("Phiên yêu thích");
+    await button(page, "Tùy chọn").tap();
+    await button(page, "Về Êm").tap();
+    await checkClose("Một góc nhỏ để trở về.");
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+  } finally {
+    await context.close();
+  }
+});
+
 test("favorites stop at ten and invalid persisted data has a recoverable warning", async ({page}) => {
   await page.addInitScript(() => {
     if(localStorage.getItem("em:test-seeded"))return;localStorage.setItem("em:test-seeded","yes");
