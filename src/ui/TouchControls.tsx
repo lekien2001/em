@@ -54,8 +54,8 @@ export function TouchControls({
           <span>{"☾"}</span>
         </a>
         <div className="touch-header-actions">
-          <button type="button" className="touch-feedback" aria-haspopup="dialog" onClick={openQuickFeedback}>
-            <Message size={16} aria-hidden="true" />Góp ý nhanh
+          <button type="button" className="touch-feedback" aria-label="Góp ý nhanh" aria-haspopup="dialog" onClick={openQuickFeedback}>
+            <Message size={16} aria-hidden="true" /><span>Góp ý nhanh</span>
           </button>
           <button className="night-button touch-options" aria-label="Tùy chọn" aria-haspopup="dialog" onClick={() => setPanel("options")}>
             <MoreHorizontal size={23} />

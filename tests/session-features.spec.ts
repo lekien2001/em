@@ -466,6 +466,44 @@ test("touch dialogs keep the heading and close button in view while scrolling at
   }
 });
 
+test("compact portrait controls fit a 320 by 460 viewport", async ({ browser }) => {
+  const context = await browser.newContext({ viewport: { width: 320, height: 460 }, hasTouch: true, isMobile: true });
+  try {
+    const page = await context.newPage();
+    await load(page);
+    const intro = page.getByRole("heading", { name: "Đếm cừu cùng trăng" });
+    const play = button(page, "Phát phiên thư giãn");
+    const player = page.getByRole("region", { name: "Trình phát thư giãn" });
+    const feedback = button(page, "Góp ý nhanh");
+    await expect(intro).toBeVisible();
+    await expect(intro).toHaveCSS("font-size", "22px");
+    expect((await player.boundingBox())!.height).toBeLessThanOrEqual(110);
+    await expect(play).toHaveCSS("background-clip", "content-box");
+    await expect(play).toHaveCSS("padding", "5px");
+    await expect(play.locator("svg")).toHaveCSS("width", "16px");
+    for (const control of [play, feedback, button(page, "Tùy chọn"), button(page, "Tắt tiếng"), page.getByRole("slider", { name: "Âm lượng" })]) {
+      await expect(control).toBeInViewport({ ratio: 1 });
+      const box = (await control.boundingBox())!;
+      expect(box.width).toBeGreaterThanOrEqual(44);
+      expect(box.height).toBeGreaterThanOrEqual(44);
+    }
+
+    await page.getByRole("button", { name: /^Hẹn giờ:/ }).tap();
+    await button(page, "Không giới hạn").tap();
+    await button(page, "Đóng").tap();
+    await expect(page.locator(".timer-value")).toHaveText("Không giới hạn");
+    const playBox = (await play.boundingBox())!;
+    await page.touchscreen.tap(playBox.x + 2, playBox.y + playBox.height / 2);
+    await expect(intro).toBeHidden();
+    await expect(page.locator(".timer-value")).toHaveText("∞");
+    await button(page, "Tạm dừng phiên thư giãn").tap();
+    await expect(intro).toBeVisible();
+    expect(await page.evaluate(() => [scrollY, document.documentElement.scrollHeight])).toEqual([0, 460]);
+  } finally {
+    await context.close();
+  }
+});
+
 test("mobile dialogs share spacing and control sizes at 320 px", async ({ browser }) => {
   const context = await browser.newContext({ viewport: { width: 320, height: 680 }, hasTouch: true, isMobile: true });
   try {
@@ -487,10 +525,10 @@ test("mobile dialogs share spacing and control sizes at 320 px", async ({ browse
       const heading = dialog.getByRole("heading", { name: title, exact: true });
       const close = dialog.getByRole("button", { name: "Đóng", exact: true });
       const body = dialog.locator(".feedback-body, .face-editor-body, :scope.touch-scroll-dialog > :not(.modal-heading), :scope.presets-dialog > .session-presets");
-      await expect(body).toHaveCSS("padding-inline-start", "16px");
-      await expect(body).toHaveCSS("padding-inline-end", "16px");
+      await expect(body).toHaveCSS("padding-inline-start", "12px");
+      await expect(body).toHaveCSS("padding-inline-end", "12px");
       await expect(body).toHaveCSS("padding-top", "12px");
-      await expect(body).toHaveCSS("padding-bottom", "16px");
+      await expect(body).toHaveCSS("padding-bottom", "12px");
       const buttonSizes = await dialog.locator("button").evaluateAll(buttons => buttons.map(button => ({
         label: button.getAttribute("aria-label") ?? button.textContent?.trim(),
         height: button.offsetHeight,
@@ -514,7 +552,7 @@ test("mobile dialogs share spacing and control sizes at 320 px", async ({ browse
         await expect(note).toHaveCSS("font-size", "14px");
         await expect(note).toHaveCSS("overflow-wrap", "anywhere");
       }
-      await expect(heading).toHaveCSS("font-size", "22px");
+      await expect(heading).toHaveCSS("font-size", "18px");
       await expect(heading).toHaveCSS("font-weight", "500");
       await expect(close).toHaveCSS("width", "44px");
       await expect(close).toHaveCSS("height", "44px");
