@@ -106,31 +106,37 @@ export function FaceEditor({
       <div className="face-editor-grid">
         <div className="face-edit-column">
           {source ? <>
-            <h3 ref={cropHeading} tabIndex={-1}>Căn mặt</h3>
-            <p className="face-hint">Kéo ảnh để đưa khuôn mặt vào khung bầu dục. Chụm hai ngón hoặc dùng thanh Phóng to để chỉnh kích thước.</p>
-            <CropCanvas source={source} crop={crop} change={change} />
-            <label className="face-range">Phóng to <input type="range" aria-label="Phóng to ảnh" min="1" max="8" step="0.01" value={crop.zoom} onChange={e => change({
+            <h3 className="face-photo-heading" ref={cropHeading} tabIndex={-1}>Căn mặt</h3>
+            <p className="face-hint face-crop-hint">Kéo ảnh để đưa khuôn mặt vào khung bầu dục. <span className="face-touch-hint">Chụm hai ngón hoặc dùng thanh Phóng to để chỉnh kích thước.</span></p>
+            <div className="face-crop-stage"><CropCanvas source={source} crop={crop} change={change} /></div>
+            <div className="face-adjustments">
+              <label className="face-range">Phóng to <input type="range" aria-label="Phóng to ảnh" min="1" max="8" step="0.01" value={crop.zoom} onChange={e => change({
                 ...crop,
                 zoom: +e.target.value
               })} /><output>{Math.round(crop.zoom * 100)}%</output></label>
-            <label className="face-range">Xoay <input type="range" aria-label="Xoay ảnh" min="-180" max="180" step="1" value={crop.rotation} onChange={e => change({
+              <label className="face-range"><span>Xoay<span className="face-rotation-label"> ảnh</span></span> <input type="range" aria-label="Xoay ảnh" min="-180" max="180" step="1" value={crop.rotation} onChange={e => change({
                 ...crop,
                 rotation: +e.target.value
               })} /><output>{Math.round(crop.rotation)}°</output></label>
+            </div>
             <div className="face-edit-actions">
               <button disabled={loading} onClick={() => input.current?.click()}>Chọn ảnh khác</button>
               <button disabled={loading} onClick={() => setCrop(initialCrop())}>Đặt lại căn chỉnh</button>
             </div>
-          </> : <div className="face-empty">
-            <h3>Chọn ảnh khuôn mặt</h3>
-            <p className="face-hint">Dùng ảnh rõ mặt, nhìn thẳng. Chọn JPEG, PNG hoặc WebP, tối đa 20 MB.</p>
-            <button ref={chooseButton} className="face-choose" disabled={loading} onClick={() => input.current?.click()}>Chọn ảnh</button>
+          </> : <div className="face-upload">
+            <h3 className="face-photo-heading">Chọn ảnh khuôn mặt</h3>
+            <div className="face-empty">
+              <p className="face-hint">Dùng ảnh rõ mặt, nhìn thẳng. Chọn JPEG, PNG hoặc WebP, tối đa 20 MB.</p>
+              <button ref={chooseButton} className="face-choose" disabled={loading} onClick={() => input.current?.click()}>Chọn ảnh</button>
+            </div>
           </div>}
-          {loading && <p role="status" className="face-hint">Đang đọc ảnh…</p>}
-          {error && <p role="alert" className="face-error">{error}</p>}
+          {(loading || error) && <div className="face-editor-status">
+            {loading && <p role="status" className="face-hint">Đang đọc ảnh…</p>}
+            {error && <p role="alert" className="face-error">{error}</p>}
+          </div>}
         </div>
-        <div>
-          <h3>Xem trước trên cừu</h3>
+        <div className="face-preview-column">
+          <h3 className="face-preview-heading">Xem trước trên cừu</h3>
           <FacePreview source={source} crop={crop} onReady={setReady} />
         </div>
       </div>

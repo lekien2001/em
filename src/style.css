@@ -1965,8 +1965,10 @@ button:active {
 .face-crop { display: block; width: 100%; max-width: 276px; aspect-ratio: 3 / 4; height: auto; margin: 0 auto; border-radius: 14px; background: #172d35; cursor: grab; touch-action: none; }
 .face-crop:active { cursor: grabbing; }
 .face-crop:focus-visible { outline: var(--focus-width) solid var(--focus-color); outline-offset: var(--focus-offset); }
-.face-empty { min-height: 240px; padding: 20px; border: 1px dashed #8ca5ac66; border-radius: 20px; display: flex; flex-direction: column; justify-content: center; align-items: center; text-align: center; background: #1b343d55; }
+.face-upload { min-height: 240px; padding: 20px; border: 1px dashed #8ca5ac66; border-radius: 20px; display: flex; flex-direction: column; justify-content: center; align-items: center; text-align: center; background: #1b343d55; }
+.face-empty { display: flex; flex-direction: column; align-items: center; text-align: center; }
 .face-empty .face-hint { max-width: 29ch; margin-bottom: 14px; }
+.face-rotation-label { display: none; }
 .face-dialog button { min-height: 44px; border-radius: 14px; padding: 10px 16px; background: #ffffff09; border: 1px solid #b8c9ce33; color: #e9e5ee; font: 500 14px/1.4 var(--font-ui); }
 .face-dialog .icon-button { padding: 8px; min-width: 44px; }
 .face-dialog button:disabled { opacity: .4; cursor: default; }
@@ -1997,9 +1999,46 @@ button:active {
   .face-action-buttons { margin-left: 0; }
   .face-action-buttons button { flex: 1; }
   .face-edit-actions button { padding: 8px 10px; font-size: 13px; }
-  .face-empty { min-height: 150px; padding: 12px; }
+  .face-upload { min-height: 150px; padding: 12px; }
   .scene-options .face-open { width: 44px; height: 44px; min-height: 44px; }
   .scene-options .face-open span:last-child { display: none; }
+}
+
+@media (min-width: 701px) and (hover: hover) and (pointer: fine) {
+  .face-editor-grid {
+    --face-stage-height: clamp(176px, calc(100dvh - 450px), 320px);
+    grid-template-areas: "photo-heading preview-heading" "photo-stage preview-stage" "photo-note preview-note";
+    gap: 8px 24px;
+  }
+  .face-editor-grid :is(.face-edit-column, .face-preview-column, .face-preview-wrap, .face-upload) { display: contents; }
+  .face-editor-grid :is(.face-photo-heading, .face-preview-heading) { margin: 0; text-align: start; }
+  .face-editor-grid .face-photo-heading { grid-area: photo-heading; }
+  .face-editor-grid .face-preview-heading { grid-area: preview-heading; }
+  .face-editor-grid :is(.face-empty, .face-crop-stage, .face-preview) {
+    width: 100%;
+    height: var(--face-stage-height);
+    border: 1px solid #8ca5ac40;
+    border-radius: 16px;
+  }
+  .face-editor-grid :is(.face-empty, .face-crop-stage) { grid-area: photo-stage; background: #1b343d55; }
+  .face-editor-grid .face-empty { justify-content: center; padding: 20px; }
+  .face-crop-stage { display: grid; place-items: center; }
+  .face-crop-stage .face-crop { width: min(100%, calc((var(--face-stage-height) - 18px) * .75)); max-width: none; }
+  .face-editor-grid .face-preview { grid-area: preview-stage; }
+  .face-editor-grid .face-crop-hint { grid-area: photo-note; margin: 0; }
+  .face-editor-grid .face-preview-wrap > :last-child { grid-area: preview-note; margin: 0; }
+  .face-touch-hint { display: none; }
+  .face-rotation-label { display: inline; }
+  .face-adjustments {
+    grid-area: 4 / 1 / auto / -1;
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 24px;
+  }
+  .face-editor-grid .face-edit-actions { grid-area: 5 / 1 / auto / -1; margin: 0; }
+  .face-editor-grid .face-editor-status { grid-area: 6 / 1 / auto / -1; }
+  .face-editor-grid:has(.face-upload) .face-editor-status { grid-row: 4; }
+  .face-action-buttons button { min-width: 104px; }
 }
 
 /* Desktop controls share one scale; touch dialogs keep their existing layout. */
