@@ -458,7 +458,7 @@ test("touch dialogs keep the heading and close button in view while scrolling at
   }
 });
 
-test("mobile dialog headers share typography and 44px close controls at 320 px", async ({ browser }) => {
+test("mobile dialog headers and bodies share spacing at 320 px", async ({ browser }) => {
   const context = await browser.newContext({ viewport: { width: 320, height: 680 }, hasTouch: true, isMobile: true });
   try {
     const page = await context.newPage();
@@ -478,6 +478,11 @@ test("mobile dialog headers share typography and 44px close controls at 320 px",
       const dialog = page.getByRole("dialog", { name: title, exact: true });
       const heading = dialog.getByRole("heading", { name: title, exact: true });
       const close = dialog.getByRole("button", { name: "Đóng", exact: true });
+      const body = dialog.locator(".feedback-body, .face-editor-body, :scope.touch-scroll-dialog > :not(.modal-heading), :scope.presets-dialog > .session-presets");
+      await expect(body).toHaveCSS("padding-inline-start", "16px");
+      await expect(body).toHaveCSS("padding-inline-end", "16px");
+      await expect(body).toHaveCSS("padding-top", "12px");
+      await expect(body).toHaveCSS("padding-bottom", "16px");
       await expect(heading).toHaveCSS("font-size", "22px");
       await expect(heading).toHaveCSS("font-weight", "500");
       await expect(close).toHaveCSS("width", "44px");

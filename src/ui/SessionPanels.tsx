@@ -57,7 +57,7 @@ export function SessionPanels({
           close={closePanel}
           className="touch-scroll-dialog"
         >
-          <div>
+          <div className="about-body">
             <p className={"about-copy"}>
               {
                 "Êm là một khoảng lặng cuối ngày. Không mục tiêu, không cần đếm đủ bao nhiêu chú cừu. Chỉ có bạn, một cánh đồng và những âm thanh dịu nhẹ."

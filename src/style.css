@@ -2356,6 +2356,11 @@ button.setting-row:hover:not(:disabled) { background: #ffffff08; }
 .presets-dialog .modal-heading { margin-bottom: 8px; }
 
 @media (max-width: 700px) {
+  .app:not(.desktop-immersion) .modal {
+    --dialog-inset: 16px;
+    --dialog-section-gap: 12px;
+    --dialog-item-gap: 8px;
+  }
   .app:not(.desktop-immersion) .presets-dialog.modal {
     display: flex;
     flex-direction: column;
@@ -2366,12 +2371,11 @@ button.setting-row:hover:not(:disabled) { background: #ffffff08; }
     min-height: 0;
     overflow-y: auto;
     overscroll-behavior: contain;
-    padding: 10px 20px 18px;
   }
   .app:not(.desktop-immersion) .modal > .modal-heading {
     flex: none;
     align-items: center;
-    padding: 10px 16px;
+    padding: 10px var(--dialog-inset);
     margin: 0;
     border-bottom: 1px solid #ffffff14;
   }
@@ -2392,4 +2396,64 @@ button.setting-row:hover:not(:disabled) { background: #ffffff08; }
     background: #ffffff09;
     color: #e9e5ee;
   }
+
+  .app:not(.desktop-immersion) :is(
+    .touch-scroll-dialog > :not(.modal-heading),
+    .presets-dialog > .session-presets,
+    .feedback-dialog .feedback-body,
+    .face-dialog .face-editor-body
+  ) {
+    padding: var(--dialog-section-gap) var(--dialog-inset) var(--dialog-inset);
+  }
+  .app:not(.desktop-immersion) .modal :is(.feedback-actions, .face-actions) {
+    padding: var(--dialog-section-gap) var(--dialog-inset);
+    gap: var(--dialog-item-gap);
+  }
+  .app:not(.desktop-immersion) .modal :is(
+    .sound-picker, .timer-controls, .favorites-panel, .session-presets, .about-body
+  ) {
+    display: grid;
+    align-content: start;
+    gap: var(--dialog-section-gap);
+  }
+  .app:not(.desktop-immersion) .modal :is(
+    .sound-picker, .timer-controls, .favorites-panel, .about-body
+  ) > * {
+    margin-block: 0;
+  }
+  .app:not(.desktop-immersion) .modal .favorite-list:empty { display: none; }
+  .app:not(.desktop-immersion) .modal .favorite-empty { padding: 0; }
+  .app:not(.desktop-immersion) .modal .favorites-panel > .panel-back { justify-self: start; padding-inline: 0; }
+  .app:not(.desktop-immersion) .modal .compact-sounds {
+    display: grid;
+    gap: var(--dialog-item-gap);
+  }
+  .app:not(.desktop-immersion) .modal .mix-level { padding-inline: var(--dialog-item-gap); }
+  .app:not(.desktop-immersion) .modal .mix-rows > .popover-note { margin-top: var(--dialog-section-gap); }
+  .app:not(.desktop-immersion) .modal .desktop-settings h3 { margin-bottom: var(--dialog-item-gap); }
+  .app:not(.desktop-immersion) .modal .desktop-settings section + section {
+    margin-top: var(--dialog-section-gap);
+    padding-top: var(--dialog-section-gap);
+  }
+  .app:not(.desktop-immersion) .modal .desktop-settings .setting-row {
+    width: 100%;
+    margin-inline: 0;
+    padding-inline: 0;
+  }
+  .app:not(.desktop-immersion) .modal .fade-options { padding-top: var(--dialog-item-gap); }
+  .app:not(.desktop-immersion) .modal :is(
+    .compact-timers, .inline-fields, .favorite-actions, .favorite-list,
+    .session-preset-list, .face-edit-actions, .face-action-buttons
+  ) { gap: var(--dialog-item-gap); }
+  .app:not(.desktop-immersion) .modal .feedback-fields label {
+    margin-block: var(--dialog-section-gap) var(--dialog-item-gap);
+  }
+  .app:not(.desktop-immersion) .modal .feedback-label label { margin-top: 0; }
+  .app:not(.desktop-immersion) .modal .feedback-fields .feedback-note { margin-top: var(--dialog-item-gap); }
+  .app:not(.desktop-immersion) .modal .face-editor-grid { gap: var(--dialog-section-gap); }
+  .app:not(.desktop-immersion) .modal .face-editor-body h3 { margin-bottom: var(--dialog-item-gap); }
+  .app:not(.desktop-immersion) .modal .face-hint { margin-bottom: var(--dialog-item-gap); }
+  .app:not(.desktop-immersion) .modal .face-preview-wrap .face-hint { margin: var(--dialog-item-gap) 0 0; }
+  .app:not(.desktop-immersion) .modal .face-actions .face-hint { margin: 0; }
+  .app:not(.desktop-immersion) .modal .face-edit-actions { margin-top: var(--dialog-item-gap); }
 }
