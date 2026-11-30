@@ -215,5 +215,5 @@ export function FacePreview(props: Props) {
     current.current.onReady(false);
     refresh.current?.();
   }, [props.source, props.crop]);
-  return <div className="face-preview-wrap"><div className="face-preview" ref={host} />{error ? <p role="status">{error}</p> : <p className="face-hint">Xem trước · Kéo cừu để xem từ các phía</p>}</div>;
+  return <div className="face-preview-wrap"><div className="face-preview" ref={host} />{error ? <p role="status">{error}</p> : <p className="face-hint">Kéo cừu để xem từ các phía.</p>}</div>;
 }

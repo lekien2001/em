@@ -4,6 +4,7 @@ import { CropCanvas } from "./CropCanvas";
 import { FacePreview } from "./FacePreview";
 import { exportFace, fitCrop, freeCanvas, initialCrop, readPhoto, type Crop } from "./image";
 import type { usePersonalFace } from "./usePersonalFace";
+import { activateTouchButtons } from "./activateTouchButtons";
 export function FaceEditor({
   face,
   close,
@@ -19,9 +20,17 @@ export function FaceEditor({
     [ready, setReady] = useState(false),
     [error, setError] = useState("");
   const input = useRef<HTMLInputElement>(null),
+    dialog = useRef<HTMLDivElement>(null),
+    body = useRef<HTMLDivElement>(null),
+    chooseButton = useRef<HTMLButtonElement>(null),
+    cropHeading = useRef<HTMLHeadingElement>(null),
+    focusAfterChange = useRef(false),
     owned = useRef<HTMLCanvasElement | null>(null),
     serial = useRef(0),
     mounted = useRef(false);
+  useEffect(() => {
+    if (dialog.current) return activateTouchButtons(dialog.current);
+  }, []);
   useEffect(() => {
     mounted.current = true;
     return () => {
@@ -31,6 +40,12 @@ export function FaceEditor({
       owned.current = null;
     };
   }, []);
+  useEffect(() => {
+    if (!focusAfterChange.current) return;
+    focusAfterChange.current = false;
+    if (body.current) body.current.scrollTop = 0;
+    (source ? cropHeading.current : chooseButton.current)?.focus({ preventScroll: true });
+  }, [source]);
   async function choose(file?: File) {
     if (!file) return;
     const request = ++serial.current;
@@ -44,6 +59,7 @@ export function FaceEditor({
       }
       freeCanvas(owned.current);
       owned.current = next;
+      focusAfterChange.current = true;
       setSource(next);
       setCrop(initialCrop());
     } catch (error) {
@@ -70,46 +86,64 @@ export function FaceEditor({
       setError("Không thể tạo ảnh mặt. Hãy thử lại.");
     }
   }
-  return <Dialog title="Mặt cừu của bạn" close={close} compact className="face-dialog" backdropClassName="face-editor-backdrop">
-    <p className="face-description">Căn mặt thật vào khung bầu dục. Ảnh chỉ ở trên thiết bị và sẽ mất khi tải lại trang.</p>
+  function restore() {
+    serial.current++;
+    setLoading(false);
+    face.restore();
+    freeCanvas(owned.current);
+    owned.current = null;
+    focusAfterChange.current = true;
+    setSource(null);
+    setCrop(initialCrop());
+    setError("");
+  }
+  return <Dialog title="Mặt cừu của bạn" close={close} compact className="face-dialog" backdropClassName="face-editor-backdrop" dialogRef={dialog}>
     <input ref={input} type="file" accept="image/jpeg,image/png,image/webp" aria-label="Chọn ảnh khuôn mặt" hidden onChange={event => {
       void choose(event.target.files?.[0]);
       event.target.value = "";
     }} />
-    <div className="face-editor-grid">
-      <div className="face-edit-column">
-        {source ? <CropCanvas source={source} crop={crop} change={change} /> : <div className="face-empty"><span aria-hidden="true">☺</span><p>Một chiếc mặt quen,<br />trong bộ đồ cừu mềm.</p><button onClick={() => input.current?.click()}>Chọn ảnh</button></div>}
-        {source && <>
-          <p className="face-hint">Kéo để căn · Cuộn hoặc chụm hai ngón để phóng</p>
-          <label className="face-range">Phóng to <input type="range" aria-label="Phóng to ảnh" min="1" max="8" step="0.01" value={crop.zoom} onChange={e => change({
-              ...crop,
-              zoom: +e.target.value
-            })} /><output>{Math.round(crop.zoom * 100)}%</output></label>
-          <label className="face-range">Xoay <input type="range" aria-label="Xoay ảnh" min="-180" max="180" step="1" value={crop.rotation} onChange={e => change({
-              ...crop,
-              rotation: +e.target.value
-            })} /><output>{Math.round(crop.rotation)}°</output></label>
-        </>}
+    <div className="face-editor-body" ref={body}>
+      <div className="face-editor-grid">
+        <div className="face-edit-column">
+          {source ? <>
+            <h3 ref={cropHeading} tabIndex={-1}>Căn mặt</h3>
+            <p className="face-hint">Kéo ảnh để đưa khuôn mặt vào khung bầu dục. Chụm hai ngón hoặc dùng thanh Phóng to để chỉnh kích thước.</p>
+            <CropCanvas source={source} crop={crop} change={change} />
+            <label className="face-range">Phóng to <input type="range" aria-label="Phóng to ảnh" min="1" max="8" step="0.01" value={crop.zoom} onChange={e => change({
+                ...crop,
+                zoom: +e.target.value
+              })} /><output>{Math.round(crop.zoom * 100)}%</output></label>
+            <label className="face-range">Xoay <input type="range" aria-label="Xoay ảnh" min="-180" max="180" step="1" value={crop.rotation} onChange={e => change({
+                ...crop,
+                rotation: +e.target.value
+              })} /><output>{Math.round(crop.rotation)}°</output></label>
+            <div className="face-edit-actions">
+              <button disabled={loading} onClick={() => input.current?.click()}>Chọn ảnh khác</button>
+              <button disabled={loading} onClick={() => setCrop(initialCrop())}>Đặt lại căn chỉnh</button>
+            </div>
+          </> : <div className="face-empty">
+            <h3>Chọn ảnh khuôn mặt</h3>
+            <p className="face-hint">Dùng ảnh rõ mặt, nhìn thẳng. Chọn JPEG, PNG hoặc WebP, tối đa 20 MB.</p>
+            <button ref={chooseButton} className="face-choose" disabled={loading} onClick={() => input.current?.click()}>Chọn ảnh</button>
+          </div>}
+          {loading && <p role="status" className="face-hint">Đang đọc ảnh…</p>}
+          {error && <p role="alert" className="face-error">{error}</p>}
+        </div>
+        <div>
+          <h3>Xem trước trên cừu</h3>
+          <FacePreview source={source} crop={crop} onReady={setReady} />
+        </div>
       </div>
-      <FacePreview source={source} crop={crop} onReady={setReady} />
+      <p className="face-description">Ảnh chỉ được xử lý trên thiết bị và sẽ mất khi tải lại trang.</p>
     </div>
-    {loading && <p role="status" className="face-hint">Đang đọc ảnh…</p>}
-    {error && <p role="alert" className="face-error">{error}</p>}
-    {!sceneReady && <p role="status" className="face-error">Cảnh 3D chưa sẵn sàng để áp dụng ảnh.</p>}
     <div className="face-actions">
-      {source && <button disabled={loading} onClick={() => input.current?.click()}>Chọn ảnh</button>}
-      {source && <button disabled={loading} onClick={() => setCrop(initialCrop())}>Chỉnh lại</button>}
-      <button disabled={!face.photo && !source} onClick={() => {
-        serial.current++;
-        setLoading(false);
-        face.restore();
-        freeCanvas(owned.current);
-        owned.current = null;
-        setSource(null);
-        setCrop(initialCrop());
-        setError("");
-      }}>Khôi phục</button>
-      <button className="face-apply" disabled={!source || loading || !ready || !sceneReady} onClick={apply}>Áp dụng</button>
+      {source && <p className={sceneReady ? "face-hint" : "face-error"} role={sceneReady ? undefined : "status"}>
+        {sceneReady ? "Ảnh sẽ hiện trên cả ba chú cừu." : "Cảnh 3D chưa sẵn sàng để áp dụng ảnh."}
+      </p>}
+      <div className="face-action-buttons">
+        {source && <button onClick={restore}>Khôi phục</button>}
+        <button className="face-apply" disabled={!source || loading || !ready || !sceneReady} onClick={apply}>Áp dụng</button>
+      </div>
     </div>
   </Dialog>;
 }

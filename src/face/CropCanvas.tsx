@@ -59,13 +59,15 @@ export function CropCanvas({
     context.save();
     context.scale(element.width / PHOTO.width, element.height / PHOTO.height);
     context.fillStyle = "rgba(9,20,29,.74)";
-    context.beginPath();
-    context.rect(0, 0, PHOTO.width, PHOTO.height);
-    context.ellipse(PHOTO.width / 2, PHOTO.height / 2, PHOTO.width / 2 - 2, PHOTO.height / 2 - 2, 0, 0, Math.PI * 2);
-    context.fill("evenodd");
+    const oval = new Path2D();
+    oval.ellipse(PHOTO.width / 2, PHOTO.height / 2, PHOTO.width / 2 - 2, PHOTO.height / 2 - 2, 0, 0, Math.PI * 2);
+    const mask = new Path2D();
+    mask.rect(0, 0, PHOTO.width, PHOTO.height);
+    mask.addPath(oval);
+    context.fill(mask, "evenodd");
     context.strokeStyle = "#d9c9ef";
     context.lineWidth = 4;
-    context.stroke();
+    context.stroke(oval);
     context.restore();
   }, [source, crop]);
   useEffect(() => {

@@ -1,4 +1,4 @@
-import { useEffect, useRef, type ReactNode } from "react";
+import { useEffect, useRef, type ReactNode, type RefObject } from "react";
 import { CloseIcon } from "./icons";
 export function Dialog({
   title,
@@ -7,6 +7,7 @@ export function Dialog({
   compact = false,
   className = "",
   backdropClassName = "",
+  dialogRef,
 }: {
   title: string;
   children: ReactNode;
@@ -14,8 +15,10 @@ export function Dialog({
   compact?: boolean;
   className?: string;
   backdropClassName?: string;
+  dialogRef?: RefObject<HTMLDivElement | null>;
 }) {
-  const container = useRef<HTMLDivElement>(null);
+  const internalRef = useRef<HTMLDivElement>(null);
+  const container = dialogRef ?? internalRef;
   useEffect(() => {
     const previous = document.activeElement;
     container.current
