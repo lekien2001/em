@@ -2456,4 +2456,27 @@ button.setting-row:hover:not(:disabled) { background: #ffffff08; }
   .app:not(.desktop-immersion) .modal .face-preview-wrap .face-hint { margin: var(--dialog-item-gap) 0 0; }
   .app:not(.desktop-immersion) .modal .face-actions .face-hint { margin: 0; }
   .app:not(.desktop-immersion) .modal .face-edit-actions { margin-top: var(--dialog-item-gap); }
+
+  .app:not(.desktop-immersion) .modal button {
+    min-height: var(--control-height);
+    border-radius: var(--control-radius);
+  }
+  .app:not(.desktop-immersion) .modal .compact-sound { padding-block: 4px; }
+  .app:not(.desktop-immersion) .modal .setting-face { padding-block: 0; }
+  .app:not(.desktop-immersion) .modal .session-preset { padding-block: 3px; }
+  .app:not(.desktop-immersion) .modal .session-preset strong { line-height: 1.25; }
+  .app:not(.desktop-immersion) .modal .session-preset small { margin-top: 2px; line-height: 1.25; }
+  .app:not(.desktop-immersion) .modal .speed-segments label > span { border-radius: var(--control-radius); }
+  .app:not(.desktop-immersion) .modal :is(
+    .modal-primary, .face-choose, .face-apply,
+    .inline-fields button[type="submit"], [data-favorite-action="apply"]
+  ) {
+    background: #c6b3df;
+    border-color: transparent;
+    color: #1c2b36;
+  }
+  .app:not(.desktop-immersion) .modal :is(
+    .modal-primary, .face-choose, .face-apply,
+    .inline-fields button[type="submit"], [data-favorite-action="apply"]
+  ):enabled:hover { background: #dbc7f3; }
 }

@@ -458,7 +458,7 @@ test("touch dialogs keep the heading and close button in view while scrolling at
   }
 });
 
-test("mobile dialog headers and bodies share spacing at 320 px", async ({ browser }) => {
+test("mobile dialogs share spacing and control sizes at 320 px", async ({ browser }) => {
   const context = await browser.newContext({ viewport: { width: 320, height: 680 }, hasTouch: true, isMobile: true });
   try {
     const page = await context.newPage();
@@ -483,6 +483,14 @@ test("mobile dialog headers and bodies share spacing at 320 px", async ({ browse
       await expect(body).toHaveCSS("padding-inline-end", "16px");
       await expect(body).toHaveCSS("padding-top", "12px");
       await expect(body).toHaveCSS("padding-bottom", "16px");
+      const buttonSizes = await dialog.locator("button").evaluateAll(buttons => buttons.map(button => ({
+        label: button.getAttribute("aria-label") ?? button.textContent?.trim(),
+        height: button.offsetHeight,
+        radius: getComputedStyle(button).borderRadius,
+      })));
+      for (const { label, height, radius } of buttonSizes) {
+        expect({ height, radius }, `${title} · ${label}`).toEqual({ height: 44, radius: "12px" });
+      }
       await expect(heading).toHaveCSS("font-size", "22px");
       await expect(heading).toHaveCSS("font-weight", "500");
       await expect(close).toHaveCSS("width", "44px");
