@@ -18,7 +18,7 @@ import { OrbitControls } from "three/addons/controls/OrbitControls.js";
 import { AssetLoader } from "../assets/AssetLoader";
 import { disposeObject } from "../assets/dispose";
 import type { FaceAppearance, SceneProps } from "../types";
-import { CAMERA_LIMITS, MAIN_CAMERA } from "./camera";
+import { CAMERA_LIMITS, MAIN_CAMERA, sceneCameraFrame } from "./camera";
 import { FrameMonitor } from "./FrameMonitor";
 import { benchmarkRender, renderExperiment } from "./renderBenchmark";
 import { QualityController } from "./quality";
@@ -182,23 +182,17 @@ export function createSceneRenderer(
   }
   function resetCamera(kA = false) {
     shadowPhase = NaN;
-    let nA =
-      host.clientWidth / host.clientHeight < 0.8
-        ? {
-            position: [9, 7.5, 24],
-            target: [-1.6, 3.4, -1.3],
-          }
-        : MAIN_CAMERA;
+    const frame = sceneCameraFrame(host.clientWidth, host.clientHeight);
     kA || getProps().reduced
-      ? (camera.position.fromArray(nA.position),
-        orbit.target.fromArray(nA.target),
+      ? (camera.position.fromArray(frame.position),
+        orbit.target.fromArray(frame.target),
         (cameraTransition = void 0),
         orbit.update())
       : (cameraTransition = {
           from: camera.position.clone(),
           target: orbit.target.clone(),
-          to: new Vector3(...nA.position),
-          end: new Vector3(...nA.target),
+          to: new Vector3(...frame.position),
+          end: new Vector3(...frame.target),
           start: performance.now(),
         });
     scheduleFrame();
@@ -217,6 +211,7 @@ export function createSceneRenderer(
     appliedViewport = size;
     const { width, height, pixelRatio } = size;
     camera.aspect = width / height;
+    camera.fov = sceneCameraFrame(width, height).fov;
     camera.updateProjectionMatrix();
     world?.resize(camera.aspect, height);
     // CSS scales the last frame during the drag. Only reallocate the drawing

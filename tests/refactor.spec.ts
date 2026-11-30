@@ -1,8 +1,9 @@
 import {test,expect} from '@playwright/test';
 import fs from 'node:fs';
 import {api} from './support/scene-api';
-import {BufferGeometry,Float32BufferAttribute,Group,Mesh,MeshStandardMaterial,Texture} from 'three';
+import {BufferGeometry,Float32BufferAttribute,Group,Mesh,MeshStandardMaterial,PerspectiveCamera,Texture,Vector3} from 'three';
 import {disposeObject} from '../src/assets/dispose';
+import {sceneCameraFrame} from '../src/scene/camera';
 
 test('typed modules match the captured phase, terrain and camera baseline',()=>{
  const baseline=JSON.parse(fs.readFileSync('tests/fixtures/refactor-baseline.json','utf8'));
@@ -28,4 +29,46 @@ test('disposing cloned/shared scene resources twice releases each only once',()=
  const source=new Group(),scene=new Group();source.add(new Mesh(geometry,material));scene.add(source.clone(true));const counts={geometry:0,material:0,texture:0};
  geometry.addEventListener('dispose',()=>counts.geometry++);material.addEventListener('dispose',()=>counts.material++);texture.addEventListener('dispose',()=>counts.texture++);
  disposeObject(scene);disposeObject(source);disposeObject(scene);expect(counts).toEqual({geometry:1,material:1,texture:1});
+});
+
+test('the narrow portrait camera fits both barns and the full sheep route', () => {
+  const { wood, roof, floor, leaves } = api.buildBarnGeometry();
+  const structure = [wood, roof, floor];
+  try {
+    const barnVertices = structure.map(geometry => geometry.attributes.position);
+    for (const height of [460, 568, 680, 800]) {
+      const frame = sceneCameraFrame(320, height);
+      const camera = new PerspectiveCamera(frame.fov, 320 / height, 0.1, 320);
+      camera.position.fromArray(frame.position);
+      camera.lookAt(new Vector3().fromArray(frame.target));
+      camera.updateMatrixWorld();
+
+      let maxX = 0, maxY = 0;
+      const includePoint = (point: Vector3) => {
+        point.project(camera);
+        maxX = Math.max(maxX, Math.abs(point.x));
+        maxY = Math.max(maxY, Math.abs(point.y));
+      };
+      for (const barn of api.BARNS) {
+        const baseHeight = api.groundHeight(barn.x, barn.z);
+        for (const vertices of barnVertices) {
+          for (let index = 0; index < vertices.count; index += 1) {
+            const point = api.barnPoint(barn, vertices.getX(index), vertices.getZ(index));
+            includePoint(new Vector3(point.x, baseHeight + vertices.getY(index), point.z));
+          }
+        }
+      }
+      for (let step = 0; step <= 162; step += 1) {
+        const pose = api.sheepPose(step / 10, 0);
+        const ground = api.groundHeight(pose.x, pose.z);
+        includePoint(new Vector3(pose.x, ground + pose.y, pose.z));
+        includePoint(new Vector3(pose.x, ground + pose.y + 1.6, pose.z));
+      }
+      expect(maxX, `Giới hạn ngang ở 320 × ${height}`).toBeLessThan(0.95);
+      expect(maxY, `Giới hạn dọc ở 320 × ${height}`).toBeLessThan(0.85);
+    }
+    expect(sceneCameraFrame(1366, 768)).toEqual(api.MAIN_CAMERA);
+  } finally {
+    for (const geometry of [...structure, ...leaves]) geometry.dispose();
+  }
 });
