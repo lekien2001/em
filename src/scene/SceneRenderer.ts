@@ -87,8 +87,10 @@ export function createSceneRenderer(
   canvas.tabIndex = 0;
   host.appendChild(canvas);
   let scene = new Scene();
-  scene.background = new Color("#111e3c");
-  scene.fog = new Fog("#263e4b", FOG_NEAR, FOG_FAR);
+  const background = new Color("#111e3c");
+  const fog = new Fog("#263e4b", FOG_NEAR, FOG_FAR);
+  scene.background = background;
+  scene.fog = fog;
   scene.add(new HemisphereLight(11518936, 5535847, 1.6));
   let moonLight = new DirectionalLight(16770237, 1.35);
   moonLight.position.set(-8, 18, 6);
@@ -278,6 +280,16 @@ export function createSceneRenderer(
     scheduleFrame();
   }
   function sync() {
+    if (world) {
+      const rainy = !!getProps().rainy;
+      background.set(rainy ? "#19273b" : "#111e3c");
+      fog.color.set(rainy ? "#394f66" : "#263e4b");
+      fog.near = rainy ? 21 : FOG_NEAR;
+      fog.far = rainy ? 94 : FOG_FAR;
+      moonLight.color.set(rainy ? 0xc0d5ee : 16770237);
+      moonLight.intensity = rainy ? 0.8 : 1.35;
+      world.setRainy(rainy);
+    }
     applyQuality();
     previousFrameAt = performance.now();
     frameMonitor.suspend();

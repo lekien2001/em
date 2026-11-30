@@ -141,6 +141,15 @@ export function createSky(P: Texture, A: Texture, i: () => number) {
   I.add(t);
   return {
     root: I,
+    setRainy(rainy: boolean) {
+      E.material.uniforms.horizon.value.set(rainy ? "#394f66" : "#263e4b");
+      E.material.uniforms.zenith.value.set(rainy ? "#1b293e" : "#0c1831");
+      e.visible = g.visible = t.visible = !rainy;
+      for (const { sprite } of s) {
+        sprite.material.color.set(rainy ? 0x7191aa : 7439779);
+        sprite.material.opacity = rainy ? 0.48 : 0.22;
+      }
+    },
     update(D: PerspectiveCamera, B: number) {
       I.position.copy(D.position);
       s.forEach((M) => {

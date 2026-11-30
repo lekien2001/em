@@ -38,6 +38,7 @@ import {
   sheepPose,
 } from "./sheep/timeline";
 import { createSky } from "./sky";
+import { createRain } from "./rain";
 import {
   TERRAIN_RADIUS,
   creekCenter,
@@ -377,7 +378,10 @@ export async function createWorld(scene: Object3D, assets: AssetLoader) {
     opacity: 0.65,
     depthWrite: false,
   });
-  root.add(new Points(qA, nA));
+  const fireflies = new Points(qA, nA);
+  root.add(fireflies);
+  let rainy = false;
+  let rain: ReturnType<typeof createRain> | undefined;
   let environmentTime = 0,
     previousPhase = 4.4,
     viewportHeight = innerHeight;
@@ -401,6 +405,12 @@ export async function createWorld(scene: Object3D, assets: AssetLoader) {
     actors: actors,
     setFace(face: FaceAppearance | null) {
       sheepFaces.set(face);
+    },
+    setRainy(enabled: boolean) {
+      if (rainy === enabled) return;
+      rainy = enabled;
+      sky.setRainy(enabled);
+      fireflies.visible = !enabled;
     },
     barnTriangles: barns.triangles,
     barnDrawCalls: barns.drawCalls,
@@ -426,6 +436,16 @@ export async function createWorld(scene: Object3D, assets: AssetLoader) {
       wind.value = environmentTime;
       waterTime.value = environmentTime;
       sky.update(_, environmentTime);
+      if (rainy && !PA) {
+        if (!rain) {
+          rain = createRain(seededRandom(35));
+          root.add(rain.lines);
+        }
+        rain.lines.visible = true;
+        rain.update(activeSeconds ?? 0);
+      } else if (rain) {
+        rain.lines.visible = false;
+      }
       barns.update(Z);
       nA.opacity = 0.62 + Math.sin(environmentTime * 0.32) * 0.1;
       actors.forEach((DA, wA) => {

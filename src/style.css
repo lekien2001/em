@@ -1569,6 +1569,9 @@ button:active {
 .world-fallback .canvas-host {
   opacity: 0;
 }
+.app[data-rainy="true"] .scene-poster {
+  filter: saturate(0.58) brightness(0.8) contrast(0.94) sepia(0.2) hue-rotate(159deg);
+}
 .sound-art {
   background-size: cover;
   background-position: center;

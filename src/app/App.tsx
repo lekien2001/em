@@ -23,6 +23,7 @@ import { DesktopSettings } from "../ui/DesktopSettings";
 import { useFeedback } from "../feedback/useFeedback";
 import { FeedbackPanel } from "../ui/FeedbackPanel";
 export function App() {
+  const [rainy, setRainy] = React.useState(() => readPreference("rainy-night", "false") === "true");
   const [sceneMode, updateSceneMode] = React.useState<SceneMode>(() => {
     const saved = readPreference("scene-mode", "auto");
     return saved === "light" || saved === "audio" ? saved : "auto";
@@ -106,6 +107,12 @@ export function App() {
     return () => document.removeEventListener("keydown", x, true);
   }, [sleep, immersion.desktop]);
   const timerLabel = formatRemaining(session.remaining);
+  function toggleRainyNight() {
+    const enabled = !rainy;
+    if (enabled) session.setSound("rain");
+    setRainy(enabled);
+    writePreference("rainy-night", String(enabled));
+  }
   function toggleSession() {
     if (session.ended && !session.starting) { setCount(0); setSessionId(x => x + 1); }
     setEndDimDismissed(false);
@@ -122,6 +129,8 @@ export function App() {
       sceneReady={sceneReady}
       sceneMode={sceneMode}
       setSceneMode={setSceneMode}
+      rainy={rainy}
+      toggleRainyNight={toggleRainyNight}
       openAbout={!immersion.desktop ? () => setPanel("about") : undefined}
       faceApplied={!!personalFace.photo}
       openPresets={() => setPanel("presets")}
@@ -179,6 +188,7 @@ export function App() {
       className={`app ${sleep ? "is-sleeping" : ""} ${session.ended ? "has-ended" : ""} ${immersion.desktop ? "desktop-immersion" : ""} ${immersion.hidden ? "is-immersed" : ""} ${immersion.concealed ? "ui-concealed" : ""} ${reduced ? "reduce-motion" : ""}`}
       data-controls-hidden={immersion.hidden}
       data-scene-mode={sceneMode}
+      data-rainy={rainy}
       data-playing={session.playing}
       data-remaining={session.remaining ?? "unlimited"}
       data-fade={session.fade.toFixed(3)}
@@ -203,6 +213,7 @@ export function App() {
       ) : (
         <DL
           light={sceneMode === "light"}
+          rainy={rainy}
           playing={session.playing}
           editorOpen={panel === "face"}
           reduced={reduced}

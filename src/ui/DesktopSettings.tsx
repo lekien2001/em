@@ -25,6 +25,8 @@ export function DesktopSettings({
   sceneReady,
   sceneMode,
   setSceneMode,
+  rainy,
+  toggleRainyNight,
   openAbout,
   dim,
   openFace,
@@ -43,6 +45,8 @@ export function DesktopSettings({
   sceneReady: boolean;
   sceneMode: SceneMode;
   setSceneMode(mode: SceneMode): void;
+  rainy: boolean;
+  toggleRainyNight(): void;
   openAbout?(): void;
   dim(): void;
   openFace(): void;
@@ -69,6 +73,7 @@ export function DesktopSettings({
         </select>
       </div>
       {audioOnly && <p className="setting-help">Dùng ảnh tĩnh. Âm thanh và hẹn giờ vẫn hoạt động.</p>}
+      <SettingSwitch label="Đêm mưa" checked={rainy} change={toggleRainyNight} />
       <SettingSwitch label="Hiện số đếm" checked={showCount} change={() => setShowCount(x => !x)} />
       <button className="setting-row setting-action" onClick={reset} disabled={!sceneReady}><span>Về góc ban đầu</span><span className="setting-slot" aria-hidden="true"><ResetCamera size={18} /></span></button>
     </section>

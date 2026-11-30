@@ -12,6 +12,7 @@ export type SceneProps = {
   playing: boolean;
   editorOpen?: boolean;
   light?: boolean;
+  rainy?: boolean;
   reduced: boolean;
   speed: SheepSpeed;
   reset: number;
