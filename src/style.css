@@ -2496,4 +2496,38 @@ button.setting-row:hover:not(:disabled) { background: #ffffff08; }
     min-height: 116px;
     line-height: 1.5;
   }
+
+  .app:not(.desktop-immersion) .modal :is(
+    .custom-timer label, .favorites-panel label, .feedback-fields label,
+    .fade-options legend, .timer-remaining > span,
+    .desktop-settings h3, .setting-speed > span, .setting-scene-mode label,
+    .face-editor-body h3, .face-range, .favorite-card h3, .sound-label
+  ) {
+    font: 500 14px/1.45 var(--font-ui);
+    overflow-wrap: anywhere;
+  }
+  .app:not(.desktop-immersion) .modal :is(
+    .popover-note, .setting-help, .favorite-empty, .favorite-card p,
+    .feedback-note, .face-hint, .face-description, .about-copy, .modal-note
+  ) {
+    font: 400 14px/1.6 var(--font-ui);
+    color: #c1cdd5;
+    overflow-wrap: anywhere;
+    text-wrap: pretty;
+  }
+  .app:not(.desktop-immersion) .modal :is(
+    .form-error, .storage-warning, .face-error, .feedback-status, .delete-confirm > span
+  ) {
+    font: 400 14px/1.6 var(--font-ui);
+    overflow-wrap: anywhere;
+    text-wrap: pretty;
+  }
+  .app:not(.desktop-immersion) .modal :is(
+    .feedback-fields label span, .feedback-label > span, .setting-face small, .session-preset small
+  ) { font-size: 13px; }
+  .app:not(.desktop-immersion) .modal .feedback-label > span {
+    flex: none;
+    white-space: nowrap;
+    font-variant-numeric: tabular-nums;
+  }
 }

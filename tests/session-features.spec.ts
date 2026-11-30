@@ -499,6 +499,13 @@ test("mobile dialogs share spacing and control sizes at 320 px", async ({ browse
       if (title === "Góp ý") {
         await expect(dialog.getByRole("textbox", { name: "Nội dung góp ý" })).toHaveCSS("min-height", "116px");
       }
+      const labels = body.locator("label[for], legend, .sound-label, .face-editor-body h3, .desktop-settings h3").filter({ visible: true });
+      for (const label of await labels.all()) await expect(label).toHaveCSS("font-size", "14px");
+      const notes = body.locator(".popover-note, .feedback-note, .face-hint, .face-description, .about-copy").filter({ visible: true });
+      for (const note of await notes.all()) {
+        await expect(note).toHaveCSS("font-size", "14px");
+        await expect(note).toHaveCSS("overflow-wrap", "anywhere");
+      }
       await expect(heading).toHaveCSS("font-size", "22px");
       await expect(heading).toHaveCSS("font-weight", "500");
       await expect(close).toHaveCSS("width", "44px");
