@@ -458,6 +458,43 @@ test("touch dialogs keep the heading and close button in view while scrolling at
   }
 });
 
+test("mobile dialog headers share typography and 44px close controls at 320 px", async ({ browser }) => {
+  const context = await browser.newContext({ viewport: { width: 320, height: 680 }, hasTouch: true, isMobile: true });
+  try {
+    const page = await context.newPage();
+    await load(page);
+    const routes: Array<[string, Array<string | RegExp>]> = [
+      ["Âm thanh", [/^Chọn âm thanh/]],
+      ["Tùy chọn", ["Tùy chọn"]],
+      ["Hẹn giờ", [/^Hẹn giờ:/]],
+      ["Phiên thư giãn", ["Tùy chọn", "Phiên thư giãn"]],
+      ["Phiên yêu thích", ["Tùy chọn", "Phiên yêu thích"]],
+      ["Góp ý", ["Góp ý nhanh"]],
+      ["Mặt cừu của bạn", ["Tùy chọn", "Mặt cừu của bạn"]],
+      ["Một góc nhỏ để trở về.", ["Tùy chọn", "Về Êm"]],
+    ];
+    for (const [title, route] of routes) {
+      for (const name of route) await page.getByRole("button", { name, exact: typeof name === "string" }).tap();
+      const dialog = page.getByRole("dialog", { name: title, exact: true });
+      const heading = dialog.getByRole("heading", { name: title, exact: true });
+      const close = dialog.getByRole("button", { name: "Đóng", exact: true });
+      await expect(heading).toHaveCSS("font-size", "22px");
+      await expect(heading).toHaveCSS("font-weight", "500");
+      await expect(close).toHaveCSS("width", "44px");
+      await expect(close).toHaveCSS("height", "44px");
+      await expect(close).toHaveCSS("border-radius", "12px");
+      await expect(close).toHaveCSS("border-top-width", "1px");
+      await expect(close).toHaveCSS("background-color", "rgba(255, 255, 255, 0.035)");
+      await expect(close).toBeInViewport({ ratio: 1 });
+      await close.tap();
+      await expect(dialog).toHaveCount(0);
+    }
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+  } finally {
+    await context.close();
+  }
+});
+
 test("favorites stop at ten and invalid persisted data has a recoverable warning", async ({page}) => {
   await page.addInitScript(() => {
     if(localStorage.getItem("em:test-seeded"))return;localStorage.setItem("em:test-seeded","yes");

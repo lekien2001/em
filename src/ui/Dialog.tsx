@@ -66,7 +66,7 @@ export function Dialog({
             {!compact && <span className="eyebrow">ÊM · GÓC NHỎ CỦA BẠN</span>}
             <h2>{title}</h2>
           </div>
-          <button className="icon-button" onClick={close} aria-label="Đóng">
+          <button type="button" className="icon-button modal-close" onClick={close} aria-label="Đóng">
             <CloseIcon size={21} />
           </button>
         </div>
