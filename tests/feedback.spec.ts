@@ -107,3 +107,43 @@ test("feedback opens from touch scene options and is usable on a narrow screen",
     await context.close();
   }
 });
+
+test("quick feedback opens and sends without email at 320 px", async ({ browser }) => {
+  const context = await browser.newContext({ viewport: { width: 320, height: 640 }, isMobile: true, hasTouch: true });
+  try {
+    const page = await context.newPage();
+    const requests: unknown[] = [];
+    await page.route("**/api/feedback", async route => {
+      requests.push(route.request().postDataJSON());
+      await route.fulfill({ json: { ok: true } });
+    });
+    await openApp(page);
+    const shortcut = button(page, "Góp ý nhanh");
+    await expect(shortcut).toBeInViewport({ ratio: 1 });
+    await shortcut.tap();
+    const dialog = page.getByRole("dialog", { name: "Góp ý", exact: true });
+    const message = dialog.getByLabel("Nội dung góp ý");
+    const send = dialog.getByRole("button", { name: "Gửi góp ý", exact: true });
+    await expect(message).toBeInViewport();
+    expect(await dialog.locator("textarea, select, input[type=email]").evaluateAll(fields => fields.map(field => field.tagName)))
+      .toEqual(["TEXTAREA", "SELECT", "INPUT"]);
+
+    await message.fill("Góp ý thử từ màn hình nhỏ.");
+    await page.evaluate(() => {
+      const viewport = window.visualViewport!;
+      Object.defineProperties(viewport, { height: { value: 295 }, offsetTop: { value: 24 } });
+      viewport.dispatchEvent(new Event("resize"));
+    });
+    const footerButton = (await send.boundingBox())!;
+    expect(footerButton.y + footerButton.height).toBeLessThanOrEqual(319);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+    await send.tap();
+    await expect(dialog.getByRole("status")).toHaveText("Cảm ơn bạn. Êm đã nhận được góp ý!");
+    expect(requests).toHaveLength(1);
+    expect(requests[0]).toMatchObject({ category: "general", email: null, message: "Góp ý thử từ màn hình nhỏ." });
+    await dialog.getByRole("button", { name: "Đóng" }).tap();
+    await expect(shortcut).toBeFocused();
+  } finally {
+    await context.close();
+  }
+});

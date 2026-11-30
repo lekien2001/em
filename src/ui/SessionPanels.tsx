@@ -1,4 +1,4 @@
-import type { ReactNode } from "react";
+import { useEffect, useRef, type ReactNode } from "react";
 import { SoundPicker } from "./SoundPicker";
 import { TimerControls } from "./TimerControls";
 import { Dialog } from "../ui/Dialog";
@@ -6,6 +6,26 @@ import {
   Leaf,
 } from "../ui/icons";
 import type { ControlsProps } from "./types";
+function TouchFeedbackDialog({ close, children }: { close(): void; children: ReactNode }) {
+  const dialog = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const backdrop = dialog.current?.parentElement;
+    const viewport = window.visualViewport;
+    if (!backdrop || !viewport) return;
+    const resize = () => {
+      backdrop.style.setProperty("--feedback-viewport-height", `${viewport.height}px`);
+      backdrop.style.setProperty("--feedback-viewport-top", `${viewport.offsetTop}px`);
+    };
+    resize();
+    viewport.addEventListener("resize", resize);
+    viewport.addEventListener("scroll", resize);
+    return () => {
+      viewport.removeEventListener("resize", resize);
+      viewport.removeEventListener("scroll", resize);
+    };
+  }, []);
+  return <Dialog title="Góp ý" className="feedback-dialog" backdropClassName="feedback-backdrop" close={close} compact dialogRef={dialog}>{children}</Dialog>;
+}
 /** Touch dialogs. Desktop uses nonmodal panels beside the playbar. */
 export function SessionPanels({
   closePanel,
@@ -30,7 +50,7 @@ export function SessionPanels({
       {panel === "timer" && <Dialog title="Hẹn giờ" close={closePanel}><TimerControls session={session} /></Dialog>}
       {panel === "presets" && <Dialog title="Phiên thư giãn" close={closePanel} compact className="presets-dialog" backdropClassName="presets-backdrop">{presets}</Dialog>}
       {panel === "favorites" && <Dialog title="Phiên yêu thích" close={closePanel}>{favorites}</Dialog>}
-      {panel === "feedback" && <Dialog title="Góp ý" className="feedback-dialog" close={closePanel} compact>{feedback}</Dialog>}
+      {panel === "feedback" && <TouchFeedbackDialog close={closePanel}>{feedback}</TouchFeedbackDialog>}
       {panel === "about" && (
         <Dialog
           title={"Một góc nhỏ để trở về."}

@@ -43,6 +43,7 @@ export function App() {
   }
   const favorites = useFavorites();
   const feedback = useFeedback();
+  const feedbackTrigger = React.useRef<"options" | "quick">("options");
   const [endDimDismissed, setEndDimDismissed] = React.useState(false);
   const personalFace = usePersonalFace();
   const barRef = React.useRef<HTMLDivElement>(null);
@@ -83,7 +84,8 @@ export function App() {
   let currentSound = sounds.find((x) => x.id === session.sound) ?? sounds[0],
     closePanel = () => {
       if (!immersion.desktop && (panel === "face" || panel === "presets" || panel === "favorites" || panel === "feedback" || panel === "about")) {
-        requestAnimationFrame(() => document.querySelector<HTMLButtonElement>(".touch-options")?.focus());
+        const trigger = panel === "feedback" && feedbackTrigger.current === "quick" ? ".touch-feedback" : ".touch-options";
+        requestAnimationFrame(() => document.querySelector<HTMLButtonElement>(trigger)?.focus({ preventScroll: true }));
       }
       setPanel(null);
     };
@@ -107,6 +109,10 @@ export function App() {
     return () => document.removeEventListener("keydown", x, true);
   }, [sleep, immersion.desktop]);
   const timerLabel = formatRemaining(session.remaining);
+  function openFeedback(trigger: "options" | "quick") {
+    feedbackTrigger.current = trigger;
+    setPanel("feedback");
+  }
   function toggleRainyNight() {
     const enabled = !rainy;
     if (enabled) session.setSound("rain");
@@ -135,7 +141,7 @@ export function App() {
       faceApplied={!!personalFace.photo}
       openPresets={() => setPanel("presets")}
       openFavorites={() => setPanel("favorites")}
-      openFeedback={() => setPanel("feedback")}
+      openFeedback={() => openFeedback("options")}
       reset={() => { closePanel(); setReset(x => x + 1); }}
       dim={() => { closePanel(); setSleep(true); }}
       openFace={() => {
@@ -181,7 +187,7 @@ export function App() {
     <FavoritesPanel favorites={favorites} current={configuration} apply={applyFavorite}
       back={immersion.desktop ? undefined : closePanel} />
   );
-  const feedbackContent = <FeedbackPanel feedback={feedback} />;
+  const feedbackContent = <FeedbackPanel feedback={feedback} mobile={!immersion.desktop} />;
   const automaticDim = session.ended && endDimDismissed ? 0 : .7 * (1 - session.fade);
   return (
     <main
@@ -266,6 +272,7 @@ export function App() {
           count={count}
           currentSound={currentSound}
           immersiveProps={immersiveProps}
+          openQuickFeedback={() => openFeedback("quick")}
           sceneReady={sceneReady}
           session={session}
           setPanel={setPanel}

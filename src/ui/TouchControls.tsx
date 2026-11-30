@@ -2,6 +2,7 @@ import * as React from "react";
 import {
   ChevronDown,
   CloseIcon,
+  Message,
   Move,
   MoreHorizontal,
   Music,
@@ -16,6 +17,7 @@ export function TouchControls({
   count,
   currentSound,
   immersiveProps,
+  openQuickFeedback,
   sceneReady,
   session,
   setPanel,
@@ -35,7 +37,7 @@ export function TouchControls({
   | "showCount"
   | "timerLabel"
   | "toggleSession"
->) {
+> & { openQuickFeedback(): void }) {
   return (
     <>
       <header {...immersiveProps} className={"header sleep-hide"}>
@@ -51,9 +53,14 @@ export function TouchControls({
           {"êm"}
           <span>{"☾"}</span>
         </a>
-        <button className="night-button touch-options" aria-label="Tùy chọn" aria-haspopup="dialog" onClick={() => setPanel("options")}>
-          <MoreHorizontal size={23} />
-        </button>
+        <div className="touch-header-actions">
+          <button type="button" className="touch-feedback" aria-haspopup="dialog" onClick={openQuickFeedback}>
+            <Message size={16} aria-hidden="true" />Góp ý nhanh
+          </button>
+          <button className="night-button touch-options" aria-label="Tùy chọn" aria-haspopup="dialog" onClick={() => setPanel("options")}>
+            <MoreHorizontal size={23} />
+          </button>
+        </div>
       </header>
       <section
         {...immersiveProps}
