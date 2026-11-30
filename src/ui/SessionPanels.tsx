@@ -49,7 +49,7 @@ export function SessionPanels({
       {panel === "options" && <Dialog title="Tùy chọn" close={closePanel} className="touch-settings">{settings}</Dialog>}
       {panel === "timer" && <Dialog title="Hẹn giờ" close={closePanel} className="touch-timer-dialog"><TimerControls session={session} /></Dialog>}
       {panel === "presets" && <Dialog title="Phiên thư giãn" close={closePanel} compact className="presets-dialog" backdropClassName="presets-backdrop">{presets}</Dialog>}
-      {panel === "favorites" && <Dialog title="Phiên yêu thích" close={closePanel}>{favorites}</Dialog>}
+      {panel === "favorites" && <Dialog title="Phiên yêu thích" close={closePanel} className="touch-favorites-dialog">{favorites}</Dialog>}
       {panel === "feedback" && <TouchFeedbackDialog close={closePanel}>{feedback}</TouchFeedbackDialog>}
       {panel === "about" && (
         <Dialog

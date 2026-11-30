@@ -264,3 +264,45 @@ test('touch dialogs keep the timer indicator and favorites back row', async ({ b
     await context.close();
   }
 });
+
+test('narrow touch favorite cards keep four equal buttons with fitting labels', async ({ browser }) => {
+  const context = await browser.newContext({ viewport: { width: 320, height: 680 }, hasTouch: true, isMobile: true });
+  try {
+    const page = await context.newPage();
+    await fallback(page);
+    await page.goto('/');
+    await button(page, 'Tùy chọn').tap();
+    await button(page, 'Phiên yêu thích').tap();
+    const name = 'Phiên thử trên màn hình nhỏ';
+    const dialog = page.getByRole('dialog', { name: 'Phiên yêu thích', exact: true });
+    await dialog.getByLabel('Lưu cấu hình hiện tại', { exact: true }).fill(name);
+    await dialog.getByRole('button', { name: 'Lưu', exact: true }).tap();
+    const card = dialog.getByRole('article', { name, exact: true });
+    const actions = card.locator('.favorite-actions button');
+    await expect(actions).toHaveCount(4);
+    const layout = await actions.evaluateAll(buttons => buttons.map(button => {
+      const rect = button.getBoundingClientRect();
+      const range = document.createRange();
+      range.selectNodeContents(button);
+      const text = range.getBoundingClientRect();
+      return {
+        width: rect.width,
+        height: rect.height,
+        row: Math.round(rect.top),
+        fits: range.getClientRects().length === 1 && text.left >= rect.left && text.right <= rect.right
+      };
+    }));
+    for (const item of layout) {
+      expect(item.width).toBeCloseTo(layout[0].width, 1);
+      expect(item.height).toBeCloseTo(44, 1);
+      expect(item.fits).toBe(true);
+    }
+    expect(layout[0].row).toBe(layout[1].row);
+    expect(layout[2].row).toBe(layout[3].row);
+    expect(layout[2].row).toBeGreaterThan(layout[0].row);
+    await card.getByRole('button', { name: 'Cập nhật', exact: true }).tap();
+    await expect(dialog.getByRole('status')).toHaveText('Đã cập nhật bằng cấu hình hiện tại.');
+  } finally {
+    await context.close();
+  }
+});
