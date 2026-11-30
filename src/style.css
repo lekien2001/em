@@ -2479,4 +2479,21 @@ button.setting-row:hover:not(:disabled) { background: #ffffff08; }
     .modal-primary, .face-choose, .face-apply,
     .inline-fields button[type="submit"], [data-favorite-action="apply"]
   ):enabled:hover { background: #dbc7f3; }
+
+  .app:not(.desktop-immersion) .modal :is(.inline-fields input, .feedback-fields input, select) {
+    min-height: var(--control-height);
+    padding: 8px 12px;
+    border-radius: var(--control-radius);
+    font: 400 16px/1.5 var(--font-ui);
+  }
+  .app:not(.desktop-immersion) .modal .setting-scene-mode select {
+    min-width: 0;
+    border-color: #a6b9c344;
+    background: #0e20296b;
+    color: #e7e8e7;
+  }
+  .app:not(.desktop-immersion) .modal .feedback-fields textarea {
+    min-height: 116px;
+    line-height: 1.5;
+  }
 }
