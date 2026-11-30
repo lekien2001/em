@@ -2560,8 +2560,21 @@ button.setting-row:hover:not(:disabled) { background: #ffffff08; }
     .custom-timer > .form-error, .feedback-fields > .form-error, .face-editor-status,
     .face-preview-wrap > [role="status"]
   ) { margin-top: var(--dialog-item-gap); }
-  .app:not(.desktop-immersion) .modal .feedback-actions > :is([role="alert"], [role="status"]):not(:empty) {
-    margin-bottom: var(--dialog-item-gap);
+  .app:not(.desktop-immersion) .modal .feedback-actions > :is([role="alert"], [role="status"]):not(:empty) + .modal-primary {
+    margin-top: var(--dialog-item-gap);
   }
   .app:not(.desktop-immersion) .modal .mix-status button { flex: none; }
+}
+
+@media (max-width: 380px) {
+  .app:not(.desktop-immersion) .touch-settings .setting-scene-mode {
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--dialog-item-gap);
+  }
+  .app:not(.desktop-immersion) .touch-settings .setting-scene-mode select { width: 100%; }
+}
+@media (max-width: 700px) and (orientation: portrait) {
+  .app:not(.desktop-immersion) .touch-timer-dialog.modal {
+    max-height: min(calc(100svh - 90px), max(240px, calc(45svh - 55px)));
+  }
 }

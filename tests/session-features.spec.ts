@@ -371,7 +371,7 @@ test("basic touch dialogs expose shared mixer and custom timer", async ({
 });
 
 test("touch timer keeps equal duration buttons and a fixed close button at 320 px", async ({ browser }) => {
-  const context = await browser.newContext({ viewport: { width: 320, height: 680 }, hasTouch: true, isMobile: true });
+  const context = await browser.newContext({ viewport: { width: 320, height: 460 }, hasTouch: true, isMobile: true });
   try {
     const page = await context.newPage();
     await load(page);
@@ -381,7 +381,8 @@ test("touch timer keeps equal duration buttons and a fixed close button at 320 p
     const unlimited = dialog.getByRole("button", { name: "Không giới hạn", exact: true });
     const close = dialog.getByRole("button", { name: "Đóng", exact: true });
     await expect(presets).toHaveCount(4);
-    await expect(unlimited).toBeInViewport({ ratio: 1 });
+    await expect(dialog.locator(".timer-controls")).toHaveJSProperty("scrollTop", 0);
+    for (const preset of await presets.all()) await expect(preset).toBeInViewport({ ratio: 1 });
     await unlimited.tap();
     await expect(unlimited).toHaveAttribute("aria-pressed", "true");
     await expect(page.locator("main")).toHaveAttribute("data-remaining", "unlimited");

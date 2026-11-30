@@ -40,7 +40,7 @@ export function FavoritesPanel({ favorites, current, apply, back }: {
     }}>
       <label htmlFor="favorite-name">Lưu cấu hình hiện tại</label>
       <div className="inline-fields">
-        <input ref={nameInput} id="favorite-name" maxLength={40} value={name} placeholder="Tên phiên yêu thích" onChange={event => setName(event.target.value)} />
+        <input ref={nameInput} id="favorite-name" maxLength={40} value={name} placeholder="Tên phiên" onChange={event => setName(event.target.value)} />
         <button disabled={favorites.entries.length >= 10} type="submit">Lưu</button>
       </div>
     </form>
