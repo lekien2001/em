@@ -245,7 +245,7 @@ test("real WebGL: choose, crop, preview, apply to three animated sheep, edit/can
     return [image.width, image.height];
   })).toEqual([768, 1024]);
   await page.getByRole("button", {
-    name: "Bắt đầu thư giãn",
+    name: "Phát phiên thư giãn",
     exact: true
   }).focus();
   await page.keyboard.press("Enter");

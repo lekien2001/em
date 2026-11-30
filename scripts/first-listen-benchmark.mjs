@@ -22,7 +22,7 @@ const results=[];
         if(document.querySelector('.world-ready')) window.emReadyAt??=performance.now();
       }).observe(document,{subtree:true,attributes:true,childList:true});
       document.addEventListener('click',e=>{
-        if(e.target.closest('[aria-label="Bắt đầu thư giãn"], .start-button')) window.emClickAt=performance.now();
+        if(e.target.closest('[aria-label="Bắt đầu thư giãn"], .start-button, [aria-label="Phát phiên thư giãn"]')) window.emClickAt=performance.now();
       },true);
     },mode);
     const page=await context.newPage();
@@ -30,7 +30,10 @@ const results=[];
     const errors=[];
     page.on('pageerror',error=>errors.push(error.message));
     await page.goto(url,{waitUntil:'domcontentloaded'});
-    const start=page.getByRole('button',{name:'Bắt đầu thư giãn',exact:true});
+    const legacyStart=page.getByRole('button',{name:'Bắt đầu thư giãn',exact:true});
+    const play=page.getByRole('button',{name:'Phát phiên thư giãn',exact:true});
+    await legacyStart.or(play).first().waitFor();
+    const start=await legacyStart.isVisible()?legacyStart:play;
     await start.waitFor();
     const pointerHitsStart = await start.evaluate(button => {
       const rect = button.getBoundingClientRect();

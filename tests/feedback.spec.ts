@@ -33,7 +33,7 @@ test("feedback preserves the session and draft, validates fields, and retries th
     }
   });
 
-  await button(page, "Bắt đầu thư giãn").press("Enter");
+  await button(page, "Phát phiên thư giãn").press("Enter");
   await expect(main).toHaveAttribute("data-playing", "true");
   const remaining = Number(await main.getAttribute("data-remaining"));
   await page.keyboard.press("Tab");

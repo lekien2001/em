@@ -41,7 +41,7 @@ test("desktop offers all three presets and applying one changes only the next pa
     await expect(main(page)).toHaveAttribute("data-playing", "false");
     await expect(main(page)).toHaveAttribute("data-remaining", String(minutes * 60000));
     await expect(main(page)).toHaveAttribute("data-scene-mode", "audio");
-    await expect(button(page, "Bắt đầu thư giãn")).toBeFocused();
+    await expect(button(page, "Phát phiên thư giãn")).toBeFocused();
     await expect(page.getByRole("button", { name: /^Chọn âm thanh/ })).toHaveAccessibleName(new RegExp(sound));
     await expect.poll(() => page.evaluate(() => localStorage.getItem("em:fade-seconds"))).toBe(String(fade));
   }
@@ -53,14 +53,14 @@ test("desktop offers all three presets and applying one changes only the next pa
 
 test("changing presets during playback pauses and restarts only on the user's next press", async ({ page }) => {
   await openApp(page);
-  await button(page, "Bắt đầu thư giãn").click();
+  await button(page, "Phát phiên thư giãn").click();
   await expect(main(page)).toHaveAttribute("data-playing", "true");
   await page.keyboard.press("Tab");
   const panel = await openPresets(page);
   await panel.getByRole("button", { name: "Tập trung 25 phút" }).click();
   await expect(main(page)).toHaveAttribute("data-playing", "false");
   await expect(main(page)).toHaveAttribute("data-remaining", "1500000");
-  await button(page, "Bắt đầu thư giãn").press("Enter");
+  await button(page, "Phát phiên thư giãn").press("Enter");
   await expect(main(page)).toHaveAttribute("data-playing", "true");
   await page.keyboard.press("Tab");
   const before = Number(await main(page).getAttribute("data-remaining"));
@@ -89,10 +89,39 @@ test.describe("mobile session presets", () => {
     await button(page, "Phiên thư giãn").tap();
     await panel.getByRole("button", { name: "Nghỉ 5 phút" }).tap();
     await expect(panel).toHaveCount(0);
-    await expect(button(page, "Bắt đầu thư giãn")).toBeFocused();
+    await expect(button(page, "Phát phiên thư giãn")).toBeFocused();
     await expect(main(page)).toHaveAttribute("data-playing", "false");
     await expect(main(page)).toHaveAttribute("data-remaining", "300000");
-    await button(page, "Bắt đầu thư giãn").tap();
+    await button(page, "Phát phiên thư giãn").tap();
     await expect(main(page)).toHaveAttribute("data-playing", "true");
+  });
+
+  test("a paused session shows its remaining time before any sheep are counted", async ({ page }) => {
+    await page.clock.install();
+    await openApp(page);
+    const panel = await openPresets(page);
+    await panel.getByRole("button", { name: "Tập trung 25 phút", exact: true }).tap();
+    const label = page.locator(".timer-value");
+    const play = button(page, "Phát phiên thư giãn");
+    const pause = button(page, "Tạm dừng phiên thư giãn");
+    await expect(label).toHaveText("25 phút");
+    await expect(play).toHaveCount(1);
+    await play.tap();
+    await expect(main(page)).toHaveAttribute("data-playing", "true");
+    await page.clock.fastForward(30000);
+    await pause.tap();
+    await expect(main(page)).toHaveAttribute("data-playing", "false");
+
+    const held = Number(await main(page).getAttribute("data-remaining"));
+    const seconds = Math.floor(held / 1000);
+    expect(held).toBeGreaterThan(0);
+    expect(held).toBeLessThan(1500000);
+    await expect(label).toHaveText(`${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, "0")}`);
+    await page.clock.fastForward(5000);
+    await expect(main(page)).toHaveAttribute("data-remaining", String(held));
+    await expect(play).toHaveCount(1);
+    await play.tap();
+    await expect(main(page)).toHaveAttribute("data-playing", "true");
+    await expect.poll(async () => Number(await main(page).getAttribute("data-remaining"))).toBeLessThan(held);
   });
 });

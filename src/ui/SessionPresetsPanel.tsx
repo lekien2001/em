@@ -10,7 +10,7 @@ export function SessionPresetsPanel({ apply, back }: {
     {back && <button type="button" className="panel-back" aria-label="Quay lại Tùy chọn" onClick={back}>
       <ChevronDown size={16} className="back-chevron" /><span>Tùy chọn</span>
     </button>}
-    <p className="popover-note">Chọn mẫu sẽ đặt lại hẹn giờ và tạm dừng. Bấm Bắt đầu để nghe phiên mới.</p>
+    <p className="popover-note">Chọn mẫu sẽ đặt lại hẹn giờ và tạm dừng. Bấm nút ▶ để nghe phiên mới.</p>
     <div className="session-preset-list">
       {SESSION_PRESETS.map(preset => (
         <button type="button" key={preset.id} className="session-preset" aria-labelledby={`preset-name-${preset.id}`} aria-describedby={`preset-info-${preset.id}`} onClick={() => apply(preset)}>

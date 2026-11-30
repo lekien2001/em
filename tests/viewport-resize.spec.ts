@@ -106,7 +106,7 @@ test("WebGL applies one settled resize, tracks DPR and resumes the same playing 
   await options.press("Enter");
   await expect(page.getByRole("dialog")).toBeVisible();
   await page.clock.pauseAt(await page.evaluate(() => Date.now() + 100));
-  await page.getByRole("button", { name: "Bắt đầu thư giãn", exact: true }).press("Enter");
+  await page.getByRole("button", { name: "Phát phiên thư giãn", exact: true }).press("Enter");
   await expect(page.locator("main")).toHaveAttribute("data-playing", "true");
   await page.clock.runFor(20);
   const started = await stats();

@@ -1,7 +1,7 @@
 import { expect, test, type Locator } from "@playwright/test";
 import { singleMix } from "../src/session/config";
 
-const start = { name: "Bắt đầu thư giãn", exact: true } as const;
+const start = { name: "Phát phiên thư giãn", exact: true } as const;
 const options = { name: "Tùy chọn", exact: true } as const;
 const source = { name: /^Chọn âm thanh/ } as const;
 const recording = "https://raw.githubusercontent.com/lekien2001/storage/**";
@@ -18,10 +18,11 @@ test("desktop can start and pause while 3D assets are still unavailable", async 
   try {
     await page.goto("/");
     const button = page.getByRole("button", start);
-    await expect(button.getByText("Bắt đầu", { exact: true })).toBeVisible();
+    await expect(button).toBeVisible();
+    await expect(page.getByText("Bắt đầu", { exact: true })).toHaveCount(0);
     await expect(page.locator(".scene-poster")).toBeVisible();
     await expect(page.locator("main")).toHaveAttribute("data-playing", "false");
-    await button.getByText("Bắt đầu", { exact: true }).click();
+    await button.click();
     await expect(page.locator("main")).toHaveAttribute("data-playing", "true");
     await expect(page.locator(".world")).not.toHaveClass(/world-ready/);
     await page.getByRole("button", { name: "Tạm dừng phiên thư giãn" }).click();
@@ -68,6 +69,7 @@ test("narrow touch keeps key controls visible and remembers audio-only without l
   try {
     await page.goto("/");
     await expect(page.getByRole("button", start)).toBeVisible();
+    await expect(page.locator(".start-button")).toHaveCount(0);
     await expect(page.getByRole("slider", { name: "Âm lượng", exact: true })).toBeVisible();
     await expect(page.getByRole("button", { name: /^Hẹn giờ/ })).toBeVisible();
     await expect(page.getByRole("button", { name: "Phiên yêu thích" })).toHaveCount(0);
@@ -81,6 +83,11 @@ test("narrow touch keeps key controls visible and remembers audio-only without l
     await page.reload();
     await expect(page.locator("main")).toHaveAttribute("data-scene-mode", "audio");
     await expect(page.locator("canvas")).toHaveCount(0);
+    await page.getByRole("button", start).tap();
+    await expect(page.locator("main")).toHaveAttribute("data-playing", "true");
+    const pause = page.getByRole("button", { name: "Tạm dừng phiên thư giãn", exact: true });
+    await pause.tap();
+    await expect(page.locator("main")).toHaveAttribute("data-playing", "false");
     await page.getByRole("button", start).tap();
     await expect(page.locator("main")).toHaveAttribute("data-playing", "true");
     expect(requests).toEqual([]);

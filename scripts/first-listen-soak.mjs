@@ -11,7 +11,7 @@ try {
   await page.addInitScript(() => localStorage.setItem('em:scene-mode','light'));
   page.on('pageerror',error=>errors.push(error.message));
   await page.goto(url);
-  await page.getByRole('button',{name:'Bắt đầu thư giãn',exact:true}).click();
+  await page.getByRole('button',{name:'Phát phiên thư giãn',exact:true}).click();
   const main=page.locator('main');
   await expect(main).toHaveAttribute('data-playing','true');
   await expect(page.locator('.world')).toHaveClass(/world-ready/,{timeout:60000});

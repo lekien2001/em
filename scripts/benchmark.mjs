@@ -10,7 +10,7 @@ try{for(const [width,height]of [[1366,768],[1440,900],[1920,1080]]){
  const renderer=await page.locator('canvas').evaluate(c=>{const gl=c.getContext('webgl2'),e=gl.getExtension('WEBGL_debug_renderer_info');return e?gl.getParameter(e.UNMASKED_RENDERER_WEBGL):gl.getParameter(gl.RENDERER);});
  for(const mode of ['drag-paused','playing','drag-playing']){
   await host.evaluate(el=>el.emFrameSamples.length=0);
-  if(mode==='playing'){await page.getByRole('button',{name:'Bắt đầu thư giãn',exact:true}).click();await page.waitForFunction(()=>document.querySelector('.canvas-host').emFrameSamples.filter(r=>r.mode==='playing').length>=7,{},{timeout:180000});}
+  if(mode==='playing'){await page.getByRole('button',{name:'Phát phiên thư giãn',exact:true}).click();await page.waitForFunction(()=>document.querySelector('.canvas-host').emFrameSamples.filter(r=>r.mode==='playing').length>=7,{},{timeout:180000});}
   else {const x=width*.5,y=height*.5;await page.mouse.move(x,y);await page.mouse.down();for(let i=0;i<9;i++){const before=await host.getAttribute('data-rendered-frames');await page.mouse.move(x+8+i*2,y+.3*i);await page.waitForFunction(n=>document.querySelector('.canvas-host').dataset.renderedFrames!==n,before,{timeout:180000});}await page.mouse.up();}
   const samples=await host.evaluate((el,mode)=>el.emFrameSamples.filter(r=>r.mode===mode),mode),data=await host.evaluate(el=>({...el.dataset}));
   const row={width,height,mode,renderer,...stats(samples),data};results.push(row);console.log(JSON.stringify(row));

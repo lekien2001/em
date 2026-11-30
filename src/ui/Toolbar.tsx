@@ -10,7 +10,6 @@ import {
 } from "../ui/icons";
 import { isDesktopPanel, panelTrigger, type ControlsProps } from "./types";
 export function Toolbar({
-  hasStarted,
   immersiveProps,
   panel,
   session,
@@ -21,7 +20,6 @@ export function Toolbar({
 }: Pick<
   ControlsProps,
   | "currentSound"
-  | "hasStarted"
   | "immersiveProps"
   | "panel"
   | "session"
@@ -49,9 +47,7 @@ export function Toolbar({
             ? "Hủy mở âm thanh"
             : session.playing
               ? "Tạm dừng phiên thư giãn"
-              : hasStarted
-                ? "Phát phiên thư giãn"
-                : "Bắt đầu thư giãn"
+              : "Phát phiên thư giãn"
         }
         title={session.starting ? "Đang mở âm thanh · Bấm để hủy" : session.playing ? "Tạm dừng" : "Phát"}
       >
@@ -60,7 +56,6 @@ export function Toolbar({
         ) : (
           <Play size={20} fill={"currentColor"} />
         )}
-        {!hasStarted && !session.starting && !panel && <span className="minimal-start-label" aria-hidden="true">Bắt đầu</span>}
       </button>
       <button
         className={"minimal-sound"}

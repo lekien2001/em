@@ -15,7 +15,6 @@ import type { ControlsProps } from "./types";
 export function TouchControls({
   count,
   currentSound,
-  hasStarted,
   immersiveProps,
   sceneReady,
   session,
@@ -28,7 +27,6 @@ export function TouchControls({
   ControlsProps,
   | "count"
   | "currentSound"
-  | "hasStarted"
   | "immersiveProps"
   | "sceneReady"
   | "session"
@@ -75,20 +73,6 @@ export function TouchControls({
           <small>{"chú cừu qua hàng rào"}</small>
         </div>
       )}
-      {!session.playing && !session.ended && (
-        <button
-          {...immersiveProps}
-          className={"start-button sleep-hide"}
-          onClick={toggleSession}
-        >
-          {session.starting ? <CloseIcon size={15} /> : <Play size={15} fill={"currentColor"} />}
-          {session.starting
-            ? "Hủy mở âm thanh"
-            : hasStarted
-              ? "Tiếp tục thư giãn"
-              : "Bắt đầu thư giãn"}
-        </button>
-      )}
       <div {...immersiveProps} className={"bottom-ui"}>
         <section className={"player"} aria-label={"Trình phát thư giãn"}>
           <button
@@ -122,7 +106,7 @@ export function TouchControls({
               className={"play-button"}
               onClick={toggleSession}
               aria-label={
-                session.starting ? "Hủy mở âm thanh trong trình phát" : session.playing
+                session.starting ? "Hủy mở âm thanh" : session.playing
                   ? "Tạm dừng phiên thư giãn"
                   : "Phát phiên thư giãn"
               }
@@ -166,7 +150,7 @@ export function TouchControls({
             <span>
               <span className={"timer-name"}>{"HẸN GIỜ NGHỈ"}</span>
               <span className={"timer-value"}>
-                {session.playing || count || session.ended
+                {session.started
                   ? timerLabel
                   : session.duration
                     ? `${session.duration} phút`

@@ -163,7 +163,7 @@ export function App() {
     setPanel(null);
     // The preset panel closes on touch as well; return focus to the next action.
     requestAnimationFrame(() => {
-      document.querySelector<HTMLButtonElement>(".start-button, .minimal-play, .play-button")?.focus({ preventScroll: true });
+      document.querySelector<HTMLButtonElement>(".minimal-play, .play-button")?.focus({ preventScroll: true });
     });
   }
   const presetsContent = <SessionPresetsPanel apply={applyPreset}
@@ -242,7 +242,6 @@ export function App() {
           <Toolbar
             barRef={barRef}
             currentSound={currentSound}
-            hasStarted={hasStarted}
             immersiveProps={immersiveProps}
             panel={panel}
             session={session}
@@ -254,7 +253,6 @@ export function App() {
       ) : (
         <TouchControls
           count={count}
-          hasStarted={hasStarted}
           currentSound={currentSound}
           immersiveProps={immersiveProps}
           sceneReady={sceneReady}

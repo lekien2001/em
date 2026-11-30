@@ -1,6 +1,6 @@
 import {test,expect} from '@playwright/test';
 async function fallback(page:any){await page.addInitScript(()=>{const get=HTMLCanvasElement.prototype.getContext;HTMLCanvasElement.prototype.getContext=function(type:any,...args:any[]){if(/webgl/.test(type))return null;return (get as any).call(this,type,...args);} as any;});}
-const play=(page:any)=>page.getByRole('button',{name:'Bắt đầu thư giãn',exact:true});
+const play=(page:any)=>page.getByRole('button',{name:'Phát phiên thư giãn',exact:true});
 for(const [width,height]of [[1366,768],[1440,900],[1920,1080]])test(`desktop ${width}: minimal controls, audio library, timer and keyboard`,async({page})=>{
  await page.setViewportSize({width,height});await fallback(page);await page.goto('/');await expect(play(page)).toBeVisible();
  await page.getByRole('button',{name:'Tùy chọn',exact:true}).click();await expect(page.getByRole('button',{name:'Về góc ban đầu',exact:true})).toBeDisabled();await page.keyboard.press('Escape');

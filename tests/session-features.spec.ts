@@ -83,7 +83,7 @@ test("mixer retains levels, one source minimum, persists without autoplay and to
   await page.evaluate(() => (window as any).__emLifecycle.mountApp());
   await expect(page.locator("main")).toHaveAttribute("data-playing", "false");
   await expect(page.locator('.minimal-sound')).toContainText("Bản phối");
-  await button(page, "Bắt đầu thư giãn").click();
+  await button(page, "Phát phiên thư giãn").click();
   await expect(page.locator("main")).toHaveAttribute("data-playing", "true");
   await expect.poll(() => page.evaluate(() => (window as any).__emLifecycle.status().audio.activeSounds)).toEqual(["rain", "stream"]);
   expect(await page.evaluate(() => (window as any).__emLifecycle.status().audio.voices)).toBe(2);
@@ -108,7 +108,7 @@ test("custom timer, cap, extension, all fade choices and recovery on shared visu
   await expect(page.getByText(/Phiên ngắn:/)).toBeVisible();
   await expect(page.getByRole("dialog")).toBeVisible();
   await page.keyboard.press("Escape");
-  await button(page, "Bắt đầu thư giãn").click();
+  await button(page, "Phát phiên thư giãn").click();
   await expect(page.locator("main")).toHaveAttribute("data-playing", "true");
   await page.clock.fastForward(30000);
   const before = Number(await page.locator("main").getAttribute("data-fade"));
@@ -195,7 +195,7 @@ test("favorites CRUD, paused application, mute restoration, saved duration and n
   }).click();
   await button(page, "15 phút").click();
   await page.keyboard.press("Escape");
-  await button(page, "Bắt đầu thư giãn").click();
+  await button(page, "Phát phiên thư giãn").click();
   await expect(page.locator("main")).toHaveAttribute("data-playing", "true");
   await page.keyboard.press("Tab");
   await expect(button(page, "Tạm dừng phiên thư giãn")).toBeFocused();
@@ -273,12 +273,12 @@ test("blocked storage keeps truthful in-memory favorites and favorite apply canc
     name: "Tạm",
     exact: true
   })).toBeVisible();
-  await button(page, "Bắt đầu thư giãn").click();
+  await button(page, "Phát phiên thư giãn").click();
   await expect(button(page, "Hủy mở âm thanh")).toBeEnabled();
   await button(page, "Áp dụng").click();
   await page.waitForTimeout(1800);
   await expect(page.locator("main")).toHaveAttribute("data-playing", "false");
-  await expect(button(page, "Bắt đầu thư giãn")).toBeEnabled();
+  await expect(button(page, "Phát phiên thư giãn")).toBeEnabled();
   expect((await page.evaluate(() => (window as any).__emLifecycle.status())).audio.wantedPlaying).toBe(false);
 });
 test("live preparation failure rolls UI back to committed mix without stopping the session", async ({
@@ -293,7 +293,7 @@ test("live preparation failure rolls UI back to committed mix without stopping t
     };
   });
   await load(page);
-  await button(page, "Bắt đầu thư giãn").click();
+  await button(page, "Phát phiên thư giãn").click();
   await expect(page.locator("main")).toHaveAttribute("data-playing", "true");
   await page.keyboard.press("Tab");
   await mixer(page);
@@ -381,11 +381,11 @@ test("favorites stop at ten and invalid persisted data has a recoverable warning
 });
 
 test("mute leaves visual fade intact; end dims only the scene and pointer wakes without restarting",async({page})=>{
-  await load(page,true);await custom(page,"1");await page.keyboard.press("Escape");await button(page,"Âm lượng").click();await button(page,"Tắt tiếng").click();await page.keyboard.press("Escape");await button(page,"Bắt đầu thư giãn").click();await expect(page.locator("main")).toHaveAttribute("data-playing","true");await page.clock.fastForward(52500);expect(Number(await page.locator("main").getAttribute("data-fade"))).toBeCloseTo(.5,1);const opacity=await page.locator('.sleep-shade').evaluate(el=>Number((el as HTMLElement).style.opacity));expect(opacity).toBeCloseTo(.35,1);
+  await load(page,true);await custom(page,"1");await page.keyboard.press("Escape");await button(page,"Âm lượng").click();await button(page,"Tắt tiếng").click();await page.keyboard.press("Escape");await button(page,"Phát phiên thư giãn").click();await expect(page.locator("main")).toHaveAttribute("data-playing","true");await page.clock.fastForward(52500);expect(Number(await page.locator("main").getAttribute("data-fade"))).toBeCloseTo(.5,1);const opacity=await page.locator('.sleep-shade').evaluate(el=>Number((el as HTMLElement).style.opacity));expect(opacity).toBeCloseTo(.35,1);
   await page.clock.fastForward(8500);await expect(page.locator("main")).toHaveAttribute("data-playing","false");await expect(page.locator("main")).toHaveAttribute("data-fade","0.000");await expect(page.locator('.sleep-shade')).toHaveAttribute("style","opacity: 0.7;");await expect(page.getByRole("toolbar")).toBeVisible();await page.mouse.move(710,320);await page.clock.runFor(20);await expect(page.locator('.sleep-shade')).toHaveAttribute("style","opacity: 0;");await expect(page.locator("main")).toHaveAttribute("data-playing","false");
 });
 
 test("rapid asynchronous mix edits commit only the final enabled channels",async({page})=>{
- await page.addInitScript(()=>{const post=Worker.prototype.postMessage;Worker.prototype.postMessage=function(...args:Parameters<Worker["postMessage"]>){setTimeout(()=>post.apply(this,args),400);};});await load(page);await button(page,"Bắt đầu thư giãn").click();await expect(page.locator("main")).toHaveAttribute("data-playing","true");await page.keyboard.press("Tab");await mixer(page);
+ await page.addInitScript(()=>{const post=Worker.prototype.postMessage;Worker.prototype.postMessage=function(...args:Parameters<Worker["postMessage"]>){setTimeout(()=>post.apply(this,args),400);};});await load(page);await button(page,"Phát phiên thư giãn").click();await expect(page.locator("main")).toHaveAttribute("data-playing","true");await page.keyboard.press("Tab");await mixer(page);
  for(const label of ["Tiếng suối","Brown noise","Tiếng suối","Mưa nhẹ"])await page.getByRole("switch",{name:label,exact:true}).click();await expect.poll(()=>page.evaluate(()=>(window as any).__emLifecycle.status().audio.activeSounds)).toEqual(["brown"]);await page.waitForTimeout(500);const state=await page.evaluate(()=>(window as any).__emLifecycle.status().audio);expect(state.activeSounds).toEqual(["brown"]);expect(state.voices).toBeLessThanOrEqual(3);expect(state.levels[0]).toBe(0);expect(state.levels[1]).toBe(0);expect(state.levels[2]).toBeCloseTo(.5,4);await expect(page.locator("main")).toHaveAttribute("data-playing","true");
 });

@@ -216,6 +216,7 @@ export function useRelaxationSession() {
     setVolume,
     toggleMute,
     playing: timer.running,
+    started: timer.started,
     starting,
     toggle,
     duration: timer.duration,

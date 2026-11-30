@@ -41,7 +41,7 @@ try {
     await activate(page.getByRole('button', { name, exact: true }));
   }
   await mixAll();
-  await activate(page.getByRole('button', { name: 'Bắt đầu thư giãn', exact: true }));
+  await activate(page.getByRole('button', { name: 'Phát phiên thư giãn', exact: true }));
   await expect(page.locator('main')).toHaveAttribute('data-playing', 'true');
   await expect.poll(() => page.evaluate(() => window.__emLifecycle.status().audio.activeSounds.length)).toBe(3);
   console.log('Three layers ready; starting 600 real seconds.');

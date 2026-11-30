@@ -27,7 +27,7 @@ test("latest sound, volume and duration chosen during preparation are used on su
   await page.goto("/lifecycle-qa.html");
   await page.evaluate(() => (window as any).__emLifecycle.mountApp());
   await page
-    .getByRole("button", { name: "Bắt đầu thư giãn", exact: true })
+    .getByRole("button", { name: "Phát phiên thư giãn", exact: true })
     .click();
   const cancel = page.getByRole("button", { name: "Hủy mở âm thanh", exact: true });
   await expect(cancel).toBeEnabled();
@@ -74,7 +74,7 @@ test("failed buffer preparation keeps the session paused and offers retry", asyn
   await page.goto("/lifecycle-qa.html");
   await page.evaluate(() => (window as any).__emLifecycle.mountApp());
   await page
-    .getByRole("button", { name: "Bắt đầu thư giãn", exact: true })
+    .getByRole("button", { name: "Phát phiên thư giãn", exact: true })
     .click();
   await expect(page.getByRole("alert")).toContainText("Chưa thể phát âm thanh");
   await expect(page.locator("main")).toHaveAttribute("data-playing", "false");
@@ -103,7 +103,7 @@ test("a failed synth channel in an opening mix can retry while the ready channel
   await page.goto("/lifecycle-qa.html");
   await page.evaluate(() => (window as any).__emLifecycle.mountApp());
   await page.getByRole("button", { name: /^Chọn âm thanh/ }).click();
-  await page.getByRole("button", { name: "Bắt đầu thư giãn", exact: true }).click();
+  await page.getByRole("button", { name: "Phát phiên thư giãn", exact: true }).click();
   await expect(page.locator("main")).toHaveAttribute("data-playing", "true");
   const retry = page.getByRole("button", { name: /^Thử lại (Mưa nhẹ|Tiếng suối)$/ });
   await expect(retry).toBeVisible();
@@ -127,7 +127,7 @@ for (const minutes of [30, 60])
       .getByRole("button", { name: `${minutes} phút`, exact: true })
       .click();
     await page
-      .getByRole("button", { name: "Bắt đầu thư giãn", exact: true })
+      .getByRole("button", { name: "Phát phiên thư giãn", exact: true })
       .click();
     await expect(page.locator("main")).toHaveAttribute("data-playing", "true");
     await page.clock.setSystemTime(
@@ -163,7 +163,7 @@ for (const minutes of [30, 60])
 
 
 test("final fade resynchronizes native audio when wall and audio clocks diverge", async ({page}) => {
- await fallback(page);await page.clock.install({time:new Date("2026-01-01T00:00:00Z")});await page.clock.pauseAt(new Date("2026-01-01T00:01:00Z"));await page.goto("/lifecycle-qa.html");await page.evaluate(()=>(window as any).__emLifecycle.mountApp());await page.getByRole("button",{name:"Bắt đầu thư giãn",exact:true}).click();await expect(page.locator("main")).toHaveAttribute("data-playing","true");
+ await fallback(page);await page.clock.install({time:new Date("2026-01-01T00:00:00Z")});await page.clock.pauseAt(new Date("2026-01-01T00:01:00Z"));await page.goto("/lifecycle-qa.html");await page.evaluate(()=>(window as any).__emLifecycle.mountApp());await page.getByRole("button",{name:"Phát phiên thư giãn",exact:true}).click();await expect(page.locator("main")).toHaveAttribute("data-playing","true");
  await page.clock.setSystemTime(await page.evaluate(()=>Date.now()+1790000));await page.clock.runFor(250);
  const state=await page.evaluate(()=>(window as any).__emLifecycle.status());expect(state.envelopes.at(-1).remaining).toBeLessThanOrEqual(10000);expect(state.audio.audioTime).toBeLessThan(30);
  await expect.poll(async()=>(await page.evaluate(()=>(window as any).__emLifecycle.status())).audio.sessionGain).toBeLessThan(.7);expect(Number(await page.locator("main").getAttribute("data-fade"))).toBeLessThan(.7);await expect(page.locator("main")).toHaveAttribute("data-playing","true");

@@ -112,7 +112,7 @@ test("font provenance is intact and font failure keeps controls usable", async (
   await page.goto("/");
   await page.evaluate(() => document.fonts.ready);
   await expect(
-    page.getByRole("button", { name: "Bắt đầu thư giãn", exact: true }),
+    page.getByRole("button", { name: "Phát phiên thư giãn", exact: true }),
   ).toBeVisible();
   await page.getByRole("button", { name: "Tùy chọn", exact: true }).click();
   await expect(

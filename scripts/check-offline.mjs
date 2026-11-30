@@ -24,7 +24,7 @@ try{
  const soundCenter=await page.locator('.minimal-sound').evaluate(el=>{const a=el.getBoundingClientRect(),b=el.querySelector('span').getBoundingClientRect();return Math.abs(a.x+a.width/2-b.x-b.width/2);});expect(soundCenter).toBeLessThanOrEqual(1);
 
  await activate(page.getByRole('button',{name:'Tùy chọn',exact:true}));await activate(page.getByRole('switch',{name:'Hiện số đếm',exact:true}));await page.keyboard.press('Escape');
- await activate(page.getByRole('button',{name:'Bắt đầu thư giãn',exact:true}));await expect(page.locator('main')).toHaveAttribute('data-playing','true');
+ await activate(page.getByRole('button',{name:'Phát phiên thư giãn',exact:true}));await expect(page.locator('main')).toHaveAttribute('data-playing','true');
  expect(await page.evaluate(()=>window.__offlineWorkerMessages)).toBeGreaterThan(0);
  await page.waitForFunction(()=>{const el=document.querySelector('.minimal-count');return el&&Number(el.textContent)>0&&document.querySelector('.canvas-host').emFrameSamples.filter(r=>r.mode==='playing').length>=3;},{},{timeout:180000});
  await page.keyboard.press('Tab');await expect(page.getByRole('button',{name:'Tạm dừng phiên thư giãn',exact:true})).toBeFocused();await page.keyboard.press('Space');await expect(page.locator('main')).toHaveAttribute('data-playing','false');
@@ -58,7 +58,7 @@ try{
  try { await fallback.goto(pathToFileURL(resolve(file)).href,{waitUntil:'load',timeout:180000}); }
  catch(error){if(!String(error).includes('ERR_BLOCKED_BY_ADMINISTRATOR'))throw error;fileUrlVerified=false;report.fileUrlLimitation='Managed Chromium blocks file:// navigation. Offline embedded HTML and storage are tested separately without changing administrator policy.';await fallback.close();fallback=await fallbackContext.newPage();fallback.on('pageerror',e=>errors.push(e.message));fallback.on('request',r=>{if(/^https?:/.test(r.url()))network.push(r.url());});await fallback.evaluate(setupFallback);await fallback.setContent(html,{waitUntil:'load',timeout:180000});}
 
- await activate(fallback.getByRole('button',{name:'Bắt đầu thư giãn',exact:true}));await expect(fallback.locator('main')).toHaveAttribute('data-playing','true');
+ await activate(fallback.getByRole('button',{name:'Phát phiên thư giãn',exact:true}));await expect(fallback.locator('main')).toHaveAttribute('data-playing','true');
  await fallback.keyboard.press('Tab');await expect(fallback.getByRole('button',{name:'Tạm dừng phiên thư giãn',exact:true})).toBeFocused();await fallback.keyboard.press('Space');await expect(fallback.locator('main')).toHaveAttribute('data-playing','false');
  await activate(fallback.getByRole('button',{name:'Tùy chọn',exact:true}));await activate(fallback.getByRole('button',{name:'Phiên yêu thích',exact:true}));await fallback.getByLabel('Lưu cấu hình hiện tại',{exact:true}).fill('Tệp cục bộ');await activate(fallback.getByRole('button',{name:'Lưu',exact:true}));await expect(fallback.getByRole('article',{name:'Tệp cục bộ',exact:true})).toBeVisible();if(fileUrlVerified){await fallback.reload();await expect(fallback.locator('main')).toHaveAttribute('data-playing','false');await activate(fallback.getByRole('button',{name:'Tùy chọn',exact:true}));await activate(fallback.getByRole('button',{name:'Phiên yêu thích',exact:true}));await expect(fallback.getByRole('article',{name:'Tệp cục bộ',exact:true})).toBeVisible();}else{await expect(fallback.getByText(/Thay đổi chỉ được giữ/)).toBeVisible();}
  await activate(fallback.getByRole('button',{name:'Tùy chọn',exact:true}));
@@ -83,7 +83,7 @@ try{
  await activate(recordingPicker);
  await activate(recordingPage.getByRole('button',{name:'Mưa bên cửa sổ',exact:true}));
  expect(recordingRequests).toEqual([]);
- await activate(recordingPage.getByRole('button',{name:'Bắt đầu thư giãn',exact:true}));
+ await activate(recordingPage.getByRole('button',{name:'Phát phiên thư giãn',exact:true}));
  await expect(recordingPage.locator('main')).toHaveAttribute('data-playing','true');
  await recordingPage.keyboard.press('Tab');
  await activate(recordingPicker);

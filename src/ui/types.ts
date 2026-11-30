@@ -16,7 +16,6 @@ export type ControlsProps = {
   session: RelaxationSession;
   count: number;
   showCount: boolean;
-  hasStarted: boolean;
   sceneReady: boolean;
   speed: SheepSpeed;
   reduced: boolean;

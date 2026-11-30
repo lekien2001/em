@@ -94,7 +94,7 @@ async function openMixer(page: Page) {
   await page.getByRole("tab", { name: "Trộn", exact: true }).click();
 }
 
-const begin = (page: Page) => page.getByRole("button", { name: "Bắt đầu thư giãn", exact: true });
+const begin = (page: Page) => page.getByRole("button", { name: "Phát phiên thư giãn", exact: true });
 const channelStatus = (page: Page, sound: string, status: string) =>
   page.getByRole("status", { name: `${sound}: ${status}`, exact: true });
 

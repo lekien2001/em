@@ -197,7 +197,7 @@ test('favorite cards keep equal actions and return focus after rename/cancel/del
 });
 
 test('keyboard focus stays visible without a second ring; high contrast retains field focus',async({page})=>{
-  await fallback(page);await page.goto('/');await page.keyboard.press('Tab');const play=button(page,'Bắt đầu thư giãn');await expect(play).toBeFocused();
+  await fallback(page);await page.goto('/');await page.keyboard.press('Tab');const play=button(page,'Phát phiên thư giãn');await expect(play).toBeFocused();
   expect(await play.evaluate(el=>{const s=getComputedStyle(el);return el.matches(':focus-visible')&&s.outlineStyle==='solid'&&s.outlineWidth==='2px'&&s.outlineOffset==='2px';})).toBe(true);
   await button(page,'Tùy chọn').click();const slow=page.getByRole('radio',{name:'Chậm',exact:true});await slow.focus();await slow.press('ArrowRight');await expect(page.getByRole('radio',{name:'Vừa',exact:true})).toBeChecked();
   const ring=await page.getByRole('radio',{name:'Vừa',exact:true}).evaluate(el=>{const s=getComputedStyle(el.nextElementSibling!);return {w:s.outlineWidth,offset:s.outlineOffset};});expect(ring).toEqual({w:'2px',offset:'2px'});

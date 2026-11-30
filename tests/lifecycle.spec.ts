@@ -15,7 +15,7 @@ test('StrictMode app mount/start/unmount/remount closes each audio context once'
  });
  const errors:string[]=[];page.on('pageerror',e=>errors.push(e.message));await page.goto('/lifecycle-qa.html');
  for(let i=0;i<2;i++){
-  await page.evaluate(()=>{(window as any).__emLifecycle.mountApp();});await page.getByRole('button',{name:'Bắt đầu thư giãn',exact:true}).click();await expect(page.locator('main')).toHaveAttribute('data-playing','true');await page.evaluate(()=>{(window as any).__emLifecycle.unmountApp();});
+  await page.evaluate(()=>{(window as any).__emLifecycle.mountApp();});await page.getByRole('button',{name:'Phát phiên thư giãn',exact:true}).click();await expect(page.locator('main')).toHaveAttribute('data-playing','true');await page.evaluate(()=>{(window as any).__emLifecycle.unmountApp();});
   await expect.poll(()=>page.evaluate(()=>(window as any).__audioLifecycle.closed)).toBe(i+1);expect(await page.locator('main').count()).toBe(0);
  }
  expect(await page.evaluate(()=>(window as any).__audioLifecycle)).toEqual({created:2,closed:2});expect(errors).toEqual([]);

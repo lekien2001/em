@@ -127,7 +127,7 @@ test("panels switch or toggle in one click, allow Play/Pause, and dismiss withou
     exact: true
   })).toHaveAttribute("aria-expanded", "true");
   await page.getByRole("button", {
-    name: "Bắt đầu thư giãn",
+    name: "Phát phiên thư giãn",
     exact: true
   }).click();
   await expect(page.locator("main")).toHaveAttribute("data-playing", "true");
