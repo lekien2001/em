@@ -395,6 +395,13 @@ test("touch timer keeps equal duration buttons and a fixed close button at 320 p
       return text.getClientRects().length === 1 && bounds.right <= marker.left && marker.right <= button.getBoundingClientRect().right;
     })).toBe(true);
 
+    await dialog.getByRole("button", { name: "Áp dụng", exact: true }).tap();
+    const error = dialog.getByRole("alert");
+    await expect(error).toContainText("Nhập số phút nguyên");
+    await expect(error).toHaveCSS("font-size", "14px");
+    await expect(error).toHaveCSS("border-radius", "12px");
+    await expect(error).toHaveCSS("overflow-wrap", "anywhere");
+
     const closeBeforeScroll = (await close.boundingBox())!;
     const scrolled = await dialog.locator(".timer-controls").evaluate(body => {
       body.scrollTop = body.scrollHeight;

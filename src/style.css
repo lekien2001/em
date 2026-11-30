@@ -2516,13 +2516,6 @@ button.setting-row:hover:not(:disabled) { background: #ffffff08; }
     text-wrap: pretty;
   }
   .app:not(.desktop-immersion) .modal :is(
-    .form-error, .storage-warning, .face-error, .feedback-status, .delete-confirm > span
-  ) {
-    font: 400 14px/1.6 var(--font-ui);
-    overflow-wrap: anywhere;
-    text-wrap: pretty;
-  }
-  .app:not(.desktop-immersion) .modal :is(
     .feedback-fields label span, .feedback-label > span, .setting-face small, .session-preset small
   ) { font-size: 13px; }
   .app:not(.desktop-immersion) .modal .feedback-label > span {
@@ -2530,4 +2523,45 @@ button.setting-row:hover:not(:disabled) { background: #ffffff08; }
     white-space: nowrap;
     font-variant-numeric: tabular-nums;
   }
+
+  .app:not(.desktop-immersion) .modal :is(
+    [role="alert"], [role="status"]:not(.mix-status > span), .mix-status, .delete-confirm > span
+  ):not(:empty) {
+    min-width: 0;
+    margin: 0;
+    padding: var(--dialog-item-gap) 12px;
+    border: 1px solid var(--notice-border, #a9c5d153);
+    border-radius: var(--control-radius);
+    background: var(--notice-background, #a9c5d116);
+    color: var(--notice-color, #d2e1ea);
+    font: 400 14px/1.6 var(--font-ui);
+    overflow-wrap: anywhere;
+    text-wrap: pretty;
+  }
+  .app:not(.desktop-immersion) .modal :is([role="alert"], .face-error) {
+    --notice-border: #f0a7a26b;
+    --notice-background: #f0a7a219;
+    --notice-color: #ffd2cd;
+  }
+  .app:not(.desktop-immersion) .modal :is(
+    .storage-warning, .face-preview-wrap > [role="status"],
+    .mix-status[data-status="unavailable"], .delete-confirm > span
+  ) {
+    --notice-border: #edc18465;
+    --notice-background: #edc18419;
+    --notice-color: #f7d9ab;
+  }
+  .app:not(.desktop-immersion) .modal [data-notice-tone="success"] {
+    --notice-border: #99d7bd65;
+    --notice-background: #99d7bd19;
+    --notice-color: #c3ead7;
+  }
+  .app:not(.desktop-immersion) .modal :is(
+    .custom-timer > .form-error, .feedback-fields > .form-error, .face-editor-status,
+    .face-preview-wrap > [role="status"]
+  ) { margin-top: var(--dialog-item-gap); }
+  .app:not(.desktop-immersion) .modal .feedback-actions > :is([role="alert"], [role="status"]):not(:empty) {
+    margin-bottom: var(--dialog-item-gap);
+  }
+  .app:not(.desktop-immersion) .modal .mix-status button { flex: none; }
 }

@@ -46,7 +46,7 @@ export function FavoritesPanel({ favorites, current, apply, back }: {
     </form>
     {error && <p className="form-error" role="alert">{error}</p>}
     {favorites.warning && <p className="storage-warning" role="status">{favorites.warning}</p>}
-    {message && !favorites.warning && <p className="popover-note" role="status">{message}</p>}
+    {message && !favorites.warning && <p className="popover-note" role="status" data-notice-tone="success">{message}</p>}
     {!favorites.entries.length && <p className="favorite-empty">Chưa có phiên yêu thích. Lưu âm thanh và các lựa chọn bạn thường dùng tại đây.</p>}
     <div className="favorite-list">{favorites.entries.map((entry, index) => <article
       className="favorite-card" key={entry.id} aria-label={entry.name}

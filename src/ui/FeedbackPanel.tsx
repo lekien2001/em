@@ -52,7 +52,7 @@ export function FeedbackPanel({ feedback, mobile }: { feedback: ReturnType<typeo
     </div>
     <div className="feedback-actions">
       {standalone && <p id={`${id}-offline`} className="feedback-note">Đây là bản HTML dùng thử. Hãy mở website Êm đã triển khai để gửi góp ý.</p>}
-      <div className="feedback-status" role="status">
+      <div className="feedback-status" role="status" data-notice-tone={delivery === "sent" ? "success" : undefined}>
         {sending && "Đang gửi góp ý…"}
         {delivery === "sent" && "Cảm ơn bạn. Êm đã nhận được góp ý!"}
       </div>
