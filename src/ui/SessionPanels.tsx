@@ -47,7 +47,7 @@ export function SessionPanels({
     <>
       {panel === "library" && <Dialog title="Âm thanh" close={closePanel}><SoundPicker session={session} close={closePanel} /></Dialog>}
       {panel === "options" && <Dialog title="Tùy chọn" close={closePanel} className="touch-settings">{settings}</Dialog>}
-      {panel === "timer" && <Dialog title="Hẹn giờ" close={closePanel}><TimerControls session={session} /></Dialog>}
+      {panel === "timer" && <Dialog title="Hẹn giờ" close={closePanel} className="touch-timer-dialog"><TimerControls session={session} /></Dialog>}
       {panel === "presets" && <Dialog title="Phiên thư giãn" close={closePanel} compact className="presets-dialog" backdropClassName="presets-backdrop">{presets}</Dialog>}
       {panel === "favorites" && <Dialog title="Phiên yêu thích" close={closePanel}>{favorites}</Dialog>}
       {panel === "feedback" && <TouchFeedbackDialog close={closePanel}>{feedback}</TouchFeedbackDialog>}

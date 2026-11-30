@@ -370,6 +370,46 @@ test("basic touch dialogs expose shared mixer and custom timer", async ({
   }
 });
 
+test("touch timer keeps equal duration buttons and a fixed close button at 320 px", async ({ browser }) => {
+  const context = await browser.newContext({ viewport: { width: 320, height: 680 }, hasTouch: true, isMobile: true });
+  try {
+    const page = await context.newPage();
+    await load(page);
+    await page.getByRole("button", { name: /^Hẹn giờ:/ }).tap();
+    const dialog = page.getByRole("dialog", { name: "Hẹn giờ", exact: true });
+    const presets = dialog.locator(".compact-timers button");
+    const unlimited = dialog.getByRole("button", { name: "Không giới hạn", exact: true });
+    const close = dialog.getByRole("button", { name: "Đóng", exact: true });
+    await expect(presets).toHaveCount(4);
+    await expect(unlimited).toBeInViewport({ ratio: 1 });
+    await unlimited.tap();
+    await expect(unlimited).toHaveAttribute("aria-pressed", "true");
+    await expect(page.locator("main")).toHaveAttribute("data-remaining", "unlimited");
+    const heights = await presets.evaluateAll(buttons => buttons.map(button => button.getBoundingClientRect().height));
+    for (const height of heights) expect(height).toBeCloseTo(44, 2);
+    expect(await unlimited.evaluate(button => {
+      const text = document.createRange();
+      text.selectNodeContents(button.querySelector("span")!);
+      const marker = button.querySelector("svg")!.getBoundingClientRect();
+      const bounds = text.getBoundingClientRect();
+      return text.getClientRects().length === 1 && bounds.right <= marker.left && marker.right <= button.getBoundingClientRect().right;
+    })).toBe(true);
+
+    const closeBeforeScroll = (await close.boundingBox())!;
+    const scrolled = await dialog.locator(".timer-controls").evaluate(body => {
+      body.scrollTop = body.scrollHeight;
+      return body.scrollTop;
+    });
+    expect(scrolled).toBeGreaterThan(0);
+    await expect(close).toBeInViewport({ ratio: 1 });
+    expect((await close.boundingBox())!.y).toBeCloseTo(closeBeforeScroll.y, 0);
+    await close.tap();
+    await expect(dialog).toHaveCount(0);
+  } finally {
+    await context.close();
+  }
+});
+
 test("favorites stop at ten and invalid persisted data has a recoverable warning", async ({page}) => {
   await page.addInitScript(() => {
     if(localStorage.getItem("em:test-seeded"))return;localStorage.setItem("em:test-seeded","yes");

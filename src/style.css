@@ -2131,6 +2131,23 @@ button.setting-row:hover:not(:disabled) { background: #ffffff08; }
 .compact-timers button:hover { background: #ffffff08; }
 .compact-timers button[aria-pressed="true"] { border-color: #c6b3df88; background: #c6b3df16; color: #e3d4f5; }
 .compact-timers button > svg { position: absolute; right: 8px; top: 50%; transform: translateY(-50%); }
+.touch-timer-dialog.modal { display: flex; flex-direction: column; overflow: hidden; padding: 0; }
+.touch-timer-dialog .modal-heading {
+  flex: none;
+  align-items: center;
+  padding: 10px 20px;
+  border-bottom: 1px solid #ffffff14;
+}
+.touch-timer-dialog .modal-heading h2 { margin: 0; }
+.touch-timer-dialog .modal-heading .icon-button { width: var(--control-height); height: var(--control-height); }
+.touch-timer-dialog .timer-controls { min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: 10px 20px 18px; }
+.touch-timer-dialog .compact-timers button {
+  height: var(--control-height);
+  gap: 4px;
+  padding-inline: 4px;
+  white-space: nowrap;
+}
+.touch-timer-dialog .compact-timers button > svg { position: static; flex: none; width: 14px; height: 14px; transform: none; }
 .popover-note { margin: 8px 0 0; color: #a9b9c2; font-size: 12px; line-height: 1.6; }
 .reduce-motion .desktop-popover, .reduce-motion .play-loading { animation: none; }
 .reduce-motion .setting-switch, .reduce-motion .setting-switch > span, .reduce-motion .speed-segments label > span { transition: none; }
