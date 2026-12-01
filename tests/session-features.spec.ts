@@ -579,6 +579,74 @@ test("favorites stop at ten and invalid persisted data has a recoverable warning
   await page.evaluate(()=>localStorage.setItem("em:favorites-v1",'{}'));await page.goto("/lifecycle-qa.html");await page.evaluate(()=>(window as any).__emLifecycle.mountApp());await favorites(page);await expect(page.getByRole("article")).toHaveCount(0);await expect(page.getByText(/Không đọc được phiên đã lưu/)).toBeVisible();
 });
 
+test("the desktop dim switch stays on through interactions, sessions and reload", async ({ page }) => {
+  await load(page);
+  const main = page.locator("main");
+  const shade = page.locator(".sleep-shade");
+  const options = button(page, "Tùy chọn");
+  const dim = page.getByRole("switch", { name: "Làm tối cảnh", exact: true });
+
+  await options.click();
+  await expect(dim).not.toBeChecked();
+  await dim.click();
+  await expect(dim).toBeChecked();
+  await page.keyboard.press("Escape");
+  await page.mouse.move(700, 300);
+  await page.mouse.click(740, 340);
+  await page.mouse.wheel(0, 120);
+  await expect(shade).toHaveAttribute("style", "opacity: 0.7;");
+
+  await button(page, "Phát phiên thư giãn").click();
+  await expect(main).toHaveAttribute("data-playing", "true");
+  await page.mouse.move(720, 320);
+  await button(page, "Tạm dừng phiên thư giãn").click();
+  await expect(main).toHaveAttribute("data-playing", "false");
+  await expect(shade).toHaveAttribute("style", "opacity: 0.7;");
+
+  await favorites(page);
+  await page.getByLabel("Lưu cấu hình hiện tại").fill("Phiên tối");
+  await button(page, "Lưu").click();
+  await page.getByRole("article", { name: "Phiên tối", exact: true }).getByRole("button", { name: "Áp dụng", exact: true }).click();
+  await expect(shade).toHaveAttribute("style", "opacity: 0.7;");
+  await options.click();
+  await button(page, "Phiên thư giãn").click();
+  await page.getByRole("button", { name: "Nghỉ 5 phút", exact: true }).click();
+  await expect(shade).toHaveAttribute("style", "opacity: 0.7;");
+
+  await page.reload();
+  await page.evaluate(() => (window as any).__emLifecycle.mountApp());
+  await expect(shade).toHaveAttribute("style", "opacity: 0.7;");
+  await options.click();
+  await expect(dim).toBeChecked();
+  await dim.click();
+  await expect(dim).not.toBeChecked();
+  await expect(shade).toHaveAttribute("style", "opacity: 0;");
+});
+
+test("the mobile dim switch stays reachable and tap does not clear its setting", async ({ browser }) => {
+  const context = await browser.newContext({ viewport: { width: 320, height: 460 }, hasTouch: true, isMobile: true });
+  try {
+    const page = await context.newPage();
+    await load(page);
+    const options = button(page, "Tùy chọn");
+    const dim = page.getByRole("switch", { name: "Làm tối cảnh", exact: true });
+    const shade = page.locator(".sleep-shade");
+    await options.tap();
+    await dim.tap();
+    await expect(dim).toBeChecked();
+    await button(page, "Đóng").tap();
+    await page.touchscreen.tap(160, 240);
+    await expect(shade).toHaveAttribute("style", "opacity: 0.7;");
+    await options.tap();
+    await expect(dim).toBeChecked();
+    await dim.tap();
+    await expect(dim).not.toBeChecked();
+    await expect(shade).toHaveAttribute("style", "opacity: 0;");
+  } finally {
+    await context.close();
+  }
+});
+
 test("mute leaves visual fade intact; end dims only the scene and pointer wakes without restarting",async({page})=>{
   await load(page,true);await custom(page,"1");await page.keyboard.press("Escape");await button(page,"Âm lượng").click();await button(page,"Tắt tiếng").click();await page.keyboard.press("Escape");await button(page,"Phát phiên thư giãn").click();await expect(page.locator("main")).toHaveAttribute("data-playing","true");await page.clock.fastForward(52500);expect(Number(await page.locator("main").getAttribute("data-fade"))).toBeCloseTo(.5,1);const opacity=await page.locator('.sleep-shade').evaluate(el=>Number((el as HTMLElement).style.opacity));expect(opacity).toBeCloseTo(.35,1);
   await page.clock.fastForward(8500);await expect(page.locator("main")).toHaveAttribute("data-playing","false");await expect(page.locator("main")).toHaveAttribute("data-fade","0.000");await expect(page.locator('.sleep-shade')).toHaveAttribute("style","opacity: 0.7;");await expect(page.getByRole("toolbar")).toBeVisible();await page.mouse.move(710,320);await page.clock.runFor(20);await expect(page.locator('.sleep-shade')).toHaveAttribute("style","opacity: 0;");await expect(page.locator("main")).toHaveAttribute("data-playing","false");

@@ -28,6 +28,7 @@ export function App() {
     const saved = readPreference("scene-mode", "auto");
     return saved === "light" || saved === "audio" ? saved : "auto";
   });
+  const [dimScene, setDimScene] = React.useState(() => readPreference("dim-scene", "false") === "true");
   const [sceneReady, setSceneReady] = React.useState(false);
   const [scenePending, setScenePending] = React.useState(sceneMode !== "audio");
   function reportSceneReady(ready: boolean) {
@@ -119,6 +120,11 @@ export function App() {
     setRainy(enabled);
     writePreference("rainy-night", String(enabled));
   }
+  function toggleDimScene() {
+    const enabled = !dimScene;
+    setDimScene(enabled);
+    writePreference("dim-scene", String(enabled));
+  }
   function toggleSession() {
     if (session.ended && !session.starting) { setCount(0); setSessionId(x => x + 1); }
     setEndDimDismissed(false);
@@ -143,7 +149,8 @@ export function App() {
       openFavorites={() => setPanel("favorites")}
       openFeedback={() => openFeedback("options")}
       reset={() => { closePanel(); setReset(x => x + 1); }}
-      dim={() => { closePanel(); setSleep(true); }}
+      dimScene={dimScene}
+      toggleDimScene={toggleDimScene}
       openFace={() => {
         barRef.current?.querySelector<HTMLElement>('[data-panel-trigger="options"]')?.focus();
         setPanel("face");
@@ -234,7 +241,7 @@ export function App() {
       )}
       <div className={"scene-shade"} aria-hidden={"true"} />
       <div className={"sleep-shade"} aria-hidden={"true"}
-        style={{ opacity: Math.max(sleep ? .7 : 0, automaticDim) }} />
+        style={{ opacity: Math.max(sleep || dimScene ? .7 : 0, automaticDim) }} />
       {immersion.desktop ? (
         <>
           {!hasStarted && (

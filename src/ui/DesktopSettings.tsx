@@ -1,6 +1,6 @@
 import type { Dispatch, SetStateAction } from "react";
 import type { SceneMode, SheepSpeed } from "../types";
-import { ChevronDown, Moon, ResetCamera } from "./icons";
+import { ChevronDown, ResetCamera } from "./icons";
 function SettingSwitch({
   label,
   checked,
@@ -28,7 +28,8 @@ export function DesktopSettings({
   rainy,
   toggleRainyNight,
   openAbout,
-  dim,
+  dimScene,
+  toggleDimScene,
   openFace,
   faceApplied,
   openPresets,
@@ -48,7 +49,8 @@ export function DesktopSettings({
   rainy: boolean;
   toggleRainyNight(): void;
   openAbout?(): void;
-  dim(): void;
+  dimScene: boolean;
+  toggleDimScene(): void;
   openFace(): void;
   faceApplied: boolean;
   openPresets(): void;
@@ -80,7 +82,7 @@ export function DesktopSettings({
     <section aria-label="Thư giãn"><h3>Thư giãn</h3>
       <button className="setting-row setting-action" onClick={openPresets}><span>Phiên thư giãn</span><span className="setting-slot" aria-hidden="true"><ChevronDown className="setting-chevron" size={18} /></span></button>
       <SettingSwitch label="Giảm chuyển động" checked={reduced} change={() => setReduced(x => !x)} />
-      <button className="setting-row setting-action" onClick={dim}><span>Làm tối cảnh</span><span className="setting-slot" aria-hidden="true"><Moon size={18} /></span></button>
+      <SettingSwitch label="Làm tối cảnh" checked={dimScene} change={toggleDimScene} />
     </section>
     <section aria-label="Cá nhân hóa"><h3>Cá nhân hóa</h3>
       <button className="setting-row setting-action" onClick={openFavorites}><span>Phiên yêu thích</span><span className="setting-slot" aria-hidden="true"><ChevronDown className="setting-chevron" size={18} /></span></button>
