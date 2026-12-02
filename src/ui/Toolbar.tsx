@@ -88,10 +88,10 @@ export function Toolbar({
         onClick={() => togglePanel("timer")}
         data-panel-trigger="timer"
         aria-controls={panel === "timer" ? "desktop-panel-timer" : undefined}
-        aria-label={`Hẹn giờ: ${session.duration ? session.duration + " phút" : "không giới hạn"}`}
+        aria-label={`Hẹn giờ: ${session.duration} phút`}
         aria-haspopup={"dialog"}
         aria-expanded={panel === "timer"}
-        aria-describedby={session.remaining === null ? undefined : timerValueId}
+        aria-describedby={timerValueId}
       >
         <Timer size={18} />
         <FlipClock value={timerLabel} playing={session.playing} id={timerValueId} />

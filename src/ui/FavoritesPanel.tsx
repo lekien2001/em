@@ -72,7 +72,7 @@ export function FavoritesPanel({ favorites, current, apply, back }: {
         </div>
       </form> : <>
         <h3>{entry.name}</h3>
-        <p>{sounds.filter(sound => entry.config.mix[sound.id].enabled).map(sound => sound.label).join(" + ")} · {entry.config.duration ? `${entry.config.duration} phút` : "Không giới hạn"} · {Math.round(entry.config.volume * 100)}%</p>
+        <p>{sounds.filter(sound => entry.config.mix[sound.id].enabled).map(sound => sound.label).join(" + ")} · {entry.config.duration} phút · {Math.round(entry.config.volume * 100)}%</p>
       </>}
       {editing !== entry.id && deleting !== entry.id && <div className="favorite-actions">
         <button data-favorite-action="apply" onClick={() => apply(entry)}>Áp dụng</button>

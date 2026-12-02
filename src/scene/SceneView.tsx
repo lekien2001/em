@@ -33,7 +33,6 @@ export function SceneView(props: SceneProps) {
     () => renderer.current?.sync(),
     [props.playing, props.reduced, props.speed, props.editorOpen, props.light, props.rainy],
   );
-  useEffect(() => renderer.current?.home(), [props.reset]);
   useEffect(() => renderer.current?.setFace(props.face ?? null), [props.face]);
   useEffect(() => {
     if (props.sessionId) renderer.current?.reset();

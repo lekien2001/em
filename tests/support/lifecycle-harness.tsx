@@ -70,7 +70,6 @@ const props: SceneProps = {
   playing: false,
   reduced: false,
   speed: "slow",
-  reset: 0,
   sessionId: 0,
   onCount() {},
   onReady(value) {

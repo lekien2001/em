@@ -32,41 +32,17 @@ test("desktop can start and pause while 3D assets are still unavailable", async 
   }
 });
 
-test("light and audio-only can be selected mid-session without resetting the timer or mix", async ({ page }) => {
-  await page.addInitScript(() => localStorage.setItem("em:scene-mode", "light"));
-  await page.goto("/");
-  await page.getByRole("button", start).click();
-  const main = page.locator("main");
-  await expect(main).toHaveAttribute("data-playing", "true");
-  await page.keyboard.press("Tab");
-  await page.getByRole("button", options).click({ timeout: 6000 });
-  const select = page.getByLabel("Chế độ hiển thị");
-  const before = await remaining(main);
-  await expect(select).toHaveValue("light");
-  const host = page.locator(".canvas-host");
-  await expect(host).toHaveAttribute("data-quality", "low", { timeout: 30000 });
-  await expect(page.locator(".world")).toHaveClass(/world-ready/);
-  await expect(host).toHaveAttribute("data-static-shadow-bakes", "0");
-  await select.selectOption("audio");
-  await expect(main).toHaveAttribute("data-scene-mode", "audio");
-  await expect(page.locator(".canvas-host")).toHaveCount(0);
-  await expect(page.getByRole("button", source)).toHaveAccessibleName(/Mưa nhẹ/);
-  await expect(main).toHaveAttribute("data-playing", "true");
-  expect(await remaining(main)).toBeLessThanOrEqual(before);
-  await select.selectOption("auto");
-  await expect(host).toHaveAttribute("data-quality", "high", { timeout: 30000 });
-  await expect(page.locator(".world")).toHaveClass(/world-ready/);
-  await expect(host).toHaveAttribute("data-static-shadow-bakes", "1");
-  await select.selectOption("light");
-  await expect(host).toHaveAttribute("data-quality", "low");
-  await expect(main).toHaveAttribute("data-playing", "true");
-  expect(await remaining(main)).toBeLessThanOrEqual(before);
-});
-
-test("narrow touch keeps key controls visible and remembers audio-only without loading WebGL assets", async ({ browser }) => {
+test("narrow touch keeps controls visible and uses the scene fallback if WebGL is unavailable", async ({ browser }) => {
   const context = await browser.newContext({ viewport: { width: 320, height: 680 }, isMobile: true, hasTouch: true });
   const page = await context.newPage();
   try {
+    await page.addInitScript(() => {
+      localStorage.setItem("em:scene-mode", "audio");
+      const native = HTMLCanvasElement.prototype.getContext;
+      HTMLCanvasElement.prototype.getContext = function(kind: string, ...args: unknown[]) {
+        return kind.startsWith("webgl") ? null : Reflect.apply(native, this, [kind, ...args]);
+      } as typeof native;
+    });
     await page.goto("/");
     await expect(page.getByRole("button", start)).toBeVisible();
     await expect(page.locator(".start-button")).toHaveCount(0);
@@ -76,13 +52,13 @@ test("narrow touch keeps key controls visible and remembers audio-only without l
     await page.getByRole("button", options).tap();
     const dialog = page.getByRole("dialog", { name: "Tùy chọn" });
     await expect(dialog.getByRole("button", { name: "Phiên yêu thích" })).toBeVisible();
-    await dialog.getByLabel("Chế độ hiển thị").selectOption("audio");
+    await expect(dialog.getByLabel("Chế độ hiển thị")).toHaveCount(0);
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
     const requests: string[] = [];
     page.on("request", req => { if (req.url().endsWith(".glb")) requests.push(req.url()); });
     await page.reload();
-    await expect(page.locator("main")).toHaveAttribute("data-scene-mode", "audio");
-    await expect(page.locator("canvas")).toHaveCount(0);
+    await expect(page.locator("main")).toHaveAttribute("data-scene-mode", "auto");
+    await expect(page.locator(".world")).toHaveClass(/world-fallback/);
     await page.getByRole("button", start).tap();
     await expect(page.locator("main")).toHaveAttribute("data-playing", "true");
     const pause = page.getByRole("button", { name: "Tạm dừng phiên thư giãn", exact: true });

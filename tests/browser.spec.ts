@@ -3,7 +3,7 @@ async function fallback(page:any){await page.addInitScript(()=>{const get=HTMLCa
 const play=(page:any)=>page.getByRole('button',{name:'Phát phiên thư giãn',exact:true});
 for(const [width,height]of [[1366,768],[1440,900],[1920,1080]])test(`desktop ${width}: minimal controls, audio library, timer and keyboard`,async({page})=>{
  await page.setViewportSize({width,height});await fallback(page);await page.goto('/');await expect(play(page)).toBeVisible();
- await page.getByRole('button',{name:'Tùy chọn',exact:true}).click();await expect(page.getByRole('button',{name:'Về góc ban đầu',exact:true})).toBeDisabled();await page.keyboard.press('Escape');
+ await page.getByRole('button',{name:'Tùy chọn',exact:true}).click();await expect(page.getByRole('button',{name:'Về góc ban đầu',exact:true})).toHaveCount(0);await page.keyboard.press('Escape');
  await expect(page.getByRole('button',{name:'Tùy chọn',exact:true})).toBeFocused();expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);
  await play(page).click();await expect(page.locator('main')).toHaveAttribute('data-playing','true');await page.keyboard.press('Tab');await expect(page.getByRole('button',{name:'Tạm dừng phiên thư giãn',exact:true})).toBeFocused();await page.keyboard.press('Space');await expect(page.locator('main')).toHaveAttribute('data-playing','false');
 });
@@ -31,7 +31,7 @@ test('sound/volume persist and timer fades, pauses and expires by real deadline'
  await expect(page.locator('main')).toHaveAttribute('data-playing','false');await expect(page.locator('main')).toHaveAttribute('data-remaining','0');await expect(page.locator('main')).toHaveAttribute('data-fade','0.000');
 });
 
-test('real WebGL: flattened barn, motion, pause, reduced mode and reset camera preserve the session',async({page})=>{
+test('real WebGL: flattened barn, motion, pause and keyboard orbit preserve the session',async({page})=>{
  test.setTimeout(180000);const errors:string[]=[],bad:string[]=[];page.on('pageerror',e=>errors.push(e.message));page.on('console',m=>{if(m.type()==='error')errors.push(m.text());});page.on('response',r=>{if(r.status()>=400)bad.push(r.url());});
  await page.clock.install();await page.goto('/?qa=1');const host=page.locator('.canvas-host');await expect(host).toHaveAttribute('data-model-source','/assets/sheep.glb',{timeout:90000});await page.clock.pauseAt(await page.evaluate(()=>Date.now()+30));
  expect(await page.evaluate(()=>globalThis.__emQA.adapters.groundHeight(7.3,-7.7))).toBeCloseTo(-.15,8);await expect(host).toHaveAttribute('data-grass-instances','144171');await expect(host).toHaveAttribute('data-flower-instances','639');
@@ -40,6 +40,5 @@ test('real WebGL: flattened barn, motion, pause, reduced mode and reset camera p
  await page.locator('canvas').focus();await page.keyboard.press('ArrowLeft');await page.clock.runFor(20);await page.clock.fastForward(5000);
  expect(await page.evaluate(()=>{const q=globalThis.__emQA;return {phase:q.phase,time:q.activeSeconds,door:q.world.doorState(),body:q.world.actors[0].root.getObjectByName('Body').position.toArray(),head:q.world.actors[0].root.getObjectByName('Head').quaternion.toArray()};})).toEqual(frozen);
  await expect(host).toHaveAttribute('data-dynamic-shadow-updated','false');await expect(host).toHaveAttribute('data-static-shadow-bakes','1');
- await page.getByRole('button',{name:'Tùy chọn',exact:true}).click();await page.getByRole('switch',{name:'Giảm chuyển động',exact:true}).click();await page.keyboard.press('Escape');await page.locator('canvas').focus();await page.keyboard.press('Home');await page.clock.runFor(20);await expect(host).toHaveAttribute('data-camera-position','6.000,5.000,20.500');
- await page.getByRole('button',{name:'Phát phiên thư giãn',exact:true}).click();await page.clock.fastForward(1200);expect(await page.evaluate(()=>globalThis.__emQA.controllers.every(c=>Math.abs(c.diagnostics.headYaw)<1e-9&&Math.abs(c.diagnostics.earL)<1e-9))).toBe(true);await expect(page.locator('main')).toHaveAttribute('data-playing','true');expect(errors).toEqual([]);expect(bad).toEqual([]);
+ await page.getByRole('button',{name:'Phát phiên thư giãn',exact:true}).click();await page.clock.fastForward(1200);await expect(page.locator('main')).toHaveAttribute('data-playing','true');expect(errors).toEqual([]);expect(bad).toEqual([]);
 });

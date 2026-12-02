@@ -2,7 +2,7 @@ import { useEffect, useReducer, useRef, useState, type SetStateAction } from "re
 import { AudioEngine, type PlaybackStatus } from "../audio/AudioEngine";
 import { sounds } from "../audio/catalog";
 import type { FadeSeconds, SoundId } from "../types";
-import { copyMix, enabledSounds, restoreMix, singleMix, validFade, validMix, type MixConfig, type SessionConfig } from "./config";
+import { DEFAULT_DURATION, copyMix, enabledSounds, restoreMix, singleMix, validFade, validMix, type MixConfig, type SessionConfig } from "./config";
 import { SessionTimer } from "./SessionTimer";
 import { readPreference, writePreference } from "./preferences";
 const audioError = "Chưa thể phát âm thanh. Hãy thử lại hoặc chọn âm thanh khác.";
@@ -166,15 +166,9 @@ export function useRelaxationSession() {
     };
   }, [timer.running]);
   function changeDuration(minutes: number) {
-    timer.configure(minutes);
+    timer.configure(minutes || DEFAULT_DURATION);
     envelope();
     refresh();
-  }
-  function extend(minutes: 5 | 10) {
-    if (timer.extend(minutes)) {
-      envelope();
-      refresh();
-    }
   }
   function changeFade(seconds: FadeSeconds) {
     timer.setFade(seconds);
@@ -192,7 +186,7 @@ export function useRelaxationSession() {
   }
   function applyConfiguration(config: SessionConfig) {
     pause();
-    timer.apply(config.duration, config.fadeSeconds);
+    timer.apply(config.duration || DEFAULT_DURATION, config.fadeSeconds);
     latestMix.current = copyMix(config.mix);
     updateMix(latestMix.current);
     lastVolume.current = config.lastVolume;
@@ -231,8 +225,6 @@ export function useRelaxationSession() {
     fadeSeconds: timer.fadeSeconds,
     changeFade,
     effectiveFadeMs: timer.windowMs,
-    canExtend: (minutes: number) => !starting && timer.canExtend(minutes),
-    extend,
     getConfiguration,
     applyConfiguration
   };

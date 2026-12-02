@@ -23,7 +23,7 @@ import { FrameMonitor } from "./FrameMonitor";
 import { benchmarkRender, renderExperiment } from "./renderBenchmark";
 import { QualityController } from "./quality";
 import { cacheStaticShadows } from "./shadows";
-import { ease, SceneClock, sheepPose } from "./sheep/timeline";
+import { SceneClock, sheepPose } from "./sheep/timeline";
 import {
   FOG_FAR,
   FOG_NEAR,
@@ -41,16 +41,8 @@ function sameViewport(a: ViewportSize | undefined, b: ViewportSize | undefined) 
     a.width === b.width && a.height === b.height && a.pixelRatio === b.pixelRatio);
 }
 
-type CameraTransition = {
-  from: Vector3;
-  target: Vector3;
-  to: Vector3;
-  end: Vector3;
-  start: number;
-};
 export type SceneHandle = {
   sync(): void;
-  home(immediate?: boolean): void;
   reset(): void;
   setFace(face: FaceAppearance | null): void;
   dispose(): void;
@@ -148,15 +140,14 @@ export function createSceneRenderer(
         const cameraTarget = orbit.target.clone();
         const result = await benchmarkRender(frameMonitor.samples, experiment.mode,
           () => ready && getProps().playing && !getProps().editorOpen && !document.hidden &&
-            !disposed && !contextLost && !dragging && !cameraTransition && resizeTimer === undefined &&
+            !disposed && !contextLost && !dragging && resizeTimer === undefined &&
             sameViewport(viewport, readViewport()) && devicePixelRatio === dpr &&
             camera.position.equals(cameraPosition) && orbit.target.equals(cameraTarget));
         return { ...result, viewport, dpr, buffer: [canvas.width, canvas.height] };
       },
     });
   }
-  let cameraTransition: CameraTransition | undefined,
-    assets = new AssetLoader(),
+  let assets = new AssetLoader(),
     clock = new SceneClock(performance.now()),
     quality = new QualityController(innerWidth < 700),
     rate = () =>
@@ -180,22 +171,11 @@ export function createSceneRenderer(
       !frameRequest &&
       (frameRequest = requestAnimationFrame(frame));
   }
-  function resetCamera(kA = false) {
-    shadowPhase = NaN;
+  function setInitialCamera() {
     const frame = sceneCameraFrame(host.clientWidth, host.clientHeight);
-    kA || getProps().reduced
-      ? (camera.position.fromArray(frame.position),
-        orbit.target.fromArray(frame.target),
-        (cameraTransition = void 0),
-        orbit.update())
-      : (cameraTransition = {
-          from: camera.position.clone(),
-          target: orbit.target.clone(),
-          to: new Vector3(...frame.position),
-          end: new Vector3(...frame.target),
-          start: performance.now(),
-        });
-    scheduleFrame();
+    camera.position.fromArray(frame.position);
+    orbit.target.fromArray(frame.target);
+    orbit.update();
   }
   function readViewport(): ViewportSize | undefined {
     const width = host.clientWidth;
@@ -314,35 +294,18 @@ export function createSceneRenderer(
     let m = Math.max(0, q.phase - previousPhase);
     previousPhase = q.phase;
     let AA = getProps();
-    if (
-      (world.actors.forEach((IA, G) => {
-        let h = sheepPose(q.phase, G);
-        IA.root.position.set(h.x, groundHeight(h.x, h.z) + h.y, h.z);
-        IA.root.rotation.y = h.yaw;
-        IA.pose(
-          !AA.playing && q.phase === 4.4 ? "Idle" : h.state,
-          h.clipTime,
-          m,
-          rate(),
-          h.visible,
-        );
-      }),
-      cameraTransition)
-    ) {
-      let IA = ease((nA - cameraTransition.start) / 900);
-      camera.position.lerpVectors(
-        cameraTransition.from,
-        cameraTransition.to,
-        IA,
+    world.actors.forEach((IA, G) => {
+      let h = sheepPose(q.phase, G);
+      IA.root.position.set(h.x, groundHeight(h.x, h.z) + h.y, h.z);
+      IA.root.rotation.y = h.yaw;
+      IA.pose(
+        !AA.playing && q.phase === 4.4 ? "Idle" : h.state,
+        h.clipTime,
+        m,
+        rate(),
+        h.visible,
       );
-      orbit.target.lerpVectors(
-        cameraTransition.target,
-        cameraTransition.end,
-        IA,
-      );
-      orbit.update();
-      IA >= 1 && (cameraTransition = void 0);
-    }
+    });
     camera.position.y = Math.max(
       camera.position.y,
       minimumCameraHeight(camera.position.x, camera.position.z),
@@ -423,10 +386,9 @@ export function createSceneRenderer(
           .join(","),
       }),
       (previousStatsAt = nA));
-    (AA.playing || cameraTransition) && scheduleFrame();
+    if (AA.playing) scheduleFrame();
   }
   let interactionStart = () => {
-      cameraTransition = void 0;
       dragging = true;
       frameMonitor.suspend();
     },
@@ -446,33 +408,31 @@ export function createSceneRenderer(
         "ArrowDown",
         "+",
         "-",
-        "Home",
       ].includes(kA.key)
-    )
-      if ((kA.preventDefault(), (cameraTransition = void 0), kA.key === "Home"))
-        resetCamera();
-      else {
-        let nA = camera.position.clone().sub(orbit.target),
-          q = new Spherical().setFromVector3(nA);
-        q.theta +=
-          kA.key === "ArrowLeft" ? 0.12 : kA.key === "ArrowRight" ? -0.12 : 0;
-        q.phi = MathUtils.clamp(
-          q.phi +
-            (kA.key === "ArrowUp" ? -0.08 : kA.key === "ArrowDown" ? 0.08 : 0),
-          orbit.minPolarAngle,
-          orbit.maxPolarAngle,
-        );
-        q.radius = MathUtils.clamp(
-          q.radius * (kA.key === "+" ? 0.9 : kA.key === "-" ? 1.1 : 1),
-          orbit.minDistance,
-          orbit.maxDistance,
-        );
-        camera.position
-          .copy(orbit.target)
-          .add(new Vector3().setFromSpherical(q));
-        orbit.update();
-        scheduleFrame();
-      }
+    ) {
+      kA.preventDefault();
+
+      let nA = camera.position.clone().sub(orbit.target),
+        q = new Spherical().setFromVector3(nA);
+      q.theta +=
+        kA.key === "ArrowLeft" ? 0.12 : kA.key === "ArrowRight" ? -0.12 : 0;
+      q.phi = MathUtils.clamp(
+        q.phi +
+          (kA.key === "ArrowUp" ? -0.08 : kA.key === "ArrowDown" ? 0.08 : 0),
+        orbit.minPolarAngle,
+        orbit.maxPolarAngle,
+      );
+      q.radius = MathUtils.clamp(
+        q.radius * (kA.key === "+" ? 0.9 : kA.key === "-" ? 1.1 : 1),
+        orbit.minDistance,
+        orbit.maxDistance,
+      );
+      camera.position
+        .copy(orbit.target)
+        .add(new Vector3().setFromSpherical(q));
+      orbit.update();
+      scheduleFrame();
+    }
   };
   canvas.addEventListener("keydown", onKey);
   let onVisibility = () => {
@@ -506,11 +466,10 @@ export function createSceneRenderer(
   const resolutionPoll = window.setInterval(() => {
     if (!document.hidden && devicePixelRatio !== observedDpr) onResolutionChanged();
   }, 250);
-  resetCamera(true);
+  setInitialCamera();
   applyQuality();
   const handle = {
     sync: sync,
-    home: resetCamera,
     setFace(face: FaceAppearance | null) {
       if (disposed || !world) return;
       try {

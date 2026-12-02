@@ -22,7 +22,6 @@ export function TouchControls({
   sceneReady,
   session,
   setPanel,
-  setReset,
   showCount,
   timerLabel,
   toggleSession,
@@ -34,7 +33,6 @@ export function TouchControls({
   | "sceneReady"
   | "session"
   | "setPanel"
-  | "setReset"
   | "showCount"
   | "timerLabel"
   | "toggleSession"
@@ -43,18 +41,10 @@ export function TouchControls({
   return (
     <>
       <header {...immersiveProps} className={"header sleep-hide"}>
-        <a
-          className={"logo"}
-          href={"#"}
-          aria-label={"Êm — về góc ban đầu"}
-          onClick={(x) => {
-            x.preventDefault();
-            setReset((L) => L + 1);
-          }}
-        >
+        <div className="logo" aria-label="Êm">
           {"êm"}
-          <span>{"☾"}</span>
-        </a>
+          <span aria-hidden="true">{"☾"}</span>
+        </div>
         <div className="touch-header-actions">
           <button type="button" className="touch-feedback" aria-label="Góp ý nhanh" aria-haspopup="dialog" onClick={openQuickFeedback}>
             <Message size={16} aria-hidden="true" /><span>Góp ý nhanh</span>
@@ -153,8 +143,8 @@ export function TouchControls({
           <button
             className={"timer-control sleep-hide"}
             onClick={() => setPanel("timer")}
-            aria-label={`Hẹn giờ: ${session.duration ? session.duration + " phút" : "không giới hạn"}`}
-            aria-describedby={session.started && session.remaining !== null ? timerValueId : undefined}
+            aria-label={`Hẹn giờ: ${session.duration} phút`}
+            aria-describedby={session.started ? timerValueId : undefined}
           >
             <Timer size={20} />
             <span>
@@ -162,9 +152,7 @@ export function TouchControls({
               <span className={"timer-value"}>
                 {session.started
                   ? <FlipClock value={timerLabel} playing={session.playing} id={timerValueId} />
-                  : session.duration
-                    ? `${session.duration} phút`
-                    : "Không giới hạn"}
+                  : `${session.duration} phút`}
               </span>
             </span>
             <ChevronDown size={14} />

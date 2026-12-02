@@ -34,14 +34,9 @@ async function mixer(page: Page) {
     exact: true
   }).click();
 }
-async function custom(page: Page, minutes: string) {
-  await page.getByRole("button", {
-    name: /^Hẹn giờ:/
-  }).click();
-  await page.getByLabel("Số phút tùy chỉnh", {
-    exact: true
-  }).fill(minutes);
-  await button(page, "Áp dụng").click();
+async function selectDuration(page: Page, minutes: 15 | 30 | 60) {
+  await page.getByRole("button", { name: /^Hẹn giờ:/ }).click();
+  await button(page, `${minutes} phút`).click();
 }
 test("mixer retains levels, one source minimum, persists without autoplay and toggling tabs does not select", async ({
   page
@@ -88,59 +83,6 @@ test("mixer retains levels, one source minimum, persists without autoplay and to
   await expect.poll(() => page.evaluate(() => (window as any).__emLifecycle.status().audio.activeSounds)).toEqual(["rain", "stream"]);
   expect(await page.evaluate(() => (window as any).__emLifecycle.status().audio.voices)).toBe(2);
 });
-test("custom timer, cap, extension, all fade choices and recovery on shared visual/audio deadline", async ({
-  page
-}) => {
-  await load(page, true);
-  await custom(page, "1.5");
-  await expect(page.getByRole("alert")).toContainText("số phút nguyên");
-  await page.getByLabel("Số phút tùy chỉnh", {
-    exact: true
-  }).fill("720");
-  await button(page, "Áp dụng").click();
-  await expect(page.locator('.minimal-timer span')).toHaveText("12:00:00");
-  await expect(button(page, "+5 phút")).toBeDisabled();
-  await page.getByLabel("Số phút tùy chỉnh", {
-    exact: true
-  }).fill("1");
-  await button(page, "Áp dụng").click();
-  await button(page, "3 phút").click();
-  await expect(page.getByText(/Phiên ngắn:/)).toBeVisible();
-  await expect(page.getByRole("dialog")).toBeVisible();
-  await page.keyboard.press("Escape");
-  await button(page, "Phát phiên thư giãn").click();
-  await expect(page.locator("main")).toHaveAttribute("data-playing", "true");
-  await page.clock.fastForward(30000);
-  const before = Number(await page.locator("main").getAttribute("data-fade"));
-  expect(before).toBeCloseTo(.5, 1);
-  await page.keyboard.press("Tab");
-  await page.clock.runFor(20);
-  await page.getByRole("button", {
-    name: /^Hẹn giờ:/
-  }).click();
-  await button(page, "+5 phút").click();
-  const after = Number(await page.locator("main").getAttribute("data-fade"));
-  expect(after).toBeCloseTo(before, 1);
-  await page.clock.runFor(750);
-  expect(Number(await page.locator("main").getAttribute("data-fade"))).toBeGreaterThan(before);
-  await page.clock.runFor(1000);
-  await expect(page.locator("main")).toHaveAttribute("data-fade", "1.000");
-  await expect(page.getByRole("button", {
-    name: /^Hẹn giờ:/
-  })).toHaveAttribute("aria-label", "Hẹn giờ: 6 phút");
-  await button(page, "Tạm dừng phiên thư giãn").click();
-  const left = await page.locator("main").getAttribute("data-remaining");
-  await page.clock.fastForward(60000);
-  await expect(page.locator("main")).toHaveAttribute("data-remaining", left!);
-  await expect(button(page, "+10 phút")).toBeEnabled();
-  await button(page, "+10 phút").click();
-  await expect(page.getByRole("button", {
-    name: /^Hẹn giờ:/
-  })).toHaveAttribute("aria-label", "Hẹn giờ: 16 phút");
-  await button(page, "Không giới hạn").click();
-  await expect(button(page, "1 phút")).toBeDisabled();
-  await expect(button(page, "+5 phút")).toBeDisabled();
-});
 test("favorites CRUD, paused application, mute restoration, saved duration and no autoplay on reload", async ({
   page
 }) => {
@@ -151,7 +93,7 @@ test("favorites CRUD, paused application, mute restoration, saved duration and n
     exact: true
   }).click();
   await page.keyboard.press("Escape");
-  await custom(page, "45");
+  await selectDuration(page, 60);
   await button(page, "1 phút").click();
   await page.keyboard.press("Escape");
   await button(page, "Âm lượng").click();
@@ -208,7 +150,7 @@ test("favorites CRUD, paused application, mute restoration, saved duration and n
     exact: true
   }).click();
   await expect(page.locator("main")).toHaveAttribute("data-playing", "false");
-  await expect(page.locator("main")).toHaveAttribute("data-remaining", "2700000");
+  await expect(page.locator("main")).toHaveAttribute("data-remaining", "3600000");
   await expect(page.locator('.minimal-sound')).toContainText("Bản phối");
   await expect.poll(() => page.evaluate(() => (window as any).__emLifecycle.status().audio.context)).toBe("suspended");
   await button(page, "Âm lượng").click();
@@ -318,7 +260,7 @@ for (const [width, height] of [[1366, 768], [1440, 900], [1920, 1080]]) test(`ex
   });
   await load(page);
   for (const kind of ["mix", "timer", "favorites"]) {
-    if (kind === "mix") await mixer(page);else if (kind === "timer") await custom(page, "720");else await favorites(page);
+    if (kind === "mix") await mixer(page);else if (kind === "timer") await selectDuration(page, 60);else await favorites(page);
     const panel = page.getByRole("dialog");
     await expect.poll(async () => {
       const box = (await panel.boundingBox())!;
@@ -335,29 +277,16 @@ for (const [width, height] of [[1366, 768], [1440, 900], [1920, 1080]]) test(`ex
     return [x, width];
   }));
   const baseline = await layout();
-  await expect(value).toHaveText("12:00:00");
+  await expect(value).toHaveText("1:00:00");
   expect((await timer.boundingBox())!.width).toBe(120);
-
-  await custom(page, "25");
-  await page.keyboard.press("Escape");
-  await expect(value).toHaveText("25:00");
-  expect(await layout()).toEqual(baseline);
-
-  await timer.click();
-  await button(page, "Không giới hạn").click();
-  await page.keyboard.press("Escape");
-  await expect(value).toHaveText("∞");
-  await expect(value).toHaveCSS("font-size", "22px");
-  await expect(value).toHaveCSS("background-image", /^linear-gradient/);
-  expect(await value.evaluate(element => getComputedStyle(element, "::after").height)).toBe("1px");
-  expect(await layout()).toEqual(baseline);
-  const [icon, symbol] = await Promise.all([
-    timer.locator("svg").boundingBox(), value.boundingBox()
-  ]);
-  expect(symbol!.x - icon!.x - icon!.width).toBeCloseTo(6);
-  expect(symbol!.y + symbol!.height / 2).toBeCloseTo(icon!.y + icon!.height / 2);
+  for (const [minutes, label] of [[15, "15:00"], [30, "30:00"]] as const) {
+    await selectDuration(page, minutes);
+    await page.keyboard.press("Escape");
+    await expect(value).toHaveText(label);
+    expect(await layout()).toEqual(baseline);
+  }
 });
-test("basic touch dialogs expose shared mixer and custom timer", async ({
+test("basic touch dialogs expose the mixer and fixed timer choices", async ({
   browser
 }) => {
   const context = await browser.newContext({
@@ -387,11 +316,8 @@ test("basic touch dialogs expose shared mixer and custom timer", async ({
     await page.getByRole("button", {
       name: /^Hẹn giờ:/
     }).click();
-    await page.getByLabel("Số phút tùy chỉnh", {
-      exact: true
-    }).fill("25");
-    await button(page, "Áp dụng").click();
-    await expect(page.locator("main")).toHaveAttribute("data-remaining", "1500000");
+    await button(page, "15 phút").click();
+    await expect(page.locator("main")).toHaveAttribute("data-remaining", "900000");
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
   } finally {
     await context.close();
@@ -406,37 +332,30 @@ test("touch timer keeps equal duration buttons and a fixed close button at 320 p
     await page.getByRole("button", { name: /^Hẹn giờ:/ }).tap();
     const dialog = page.getByRole("dialog", { name: "Hẹn giờ", exact: true });
     const presets = dialog.locator(".compact-timers button");
-    const unlimited = dialog.getByRole("button", { name: "Không giới hạn", exact: true });
+    const hour = dialog.getByRole("button", { name: "60 phút", exact: true });
     const close = dialog.getByRole("button", { name: "Đóng", exact: true });
-    await expect(presets).toHaveCount(4);
+    await expect(presets).toHaveCount(3);
     await expect(dialog.locator(".timer-controls")).toHaveJSProperty("scrollTop", 0);
     for (const preset of await presets.all()) await expect(preset).toBeInViewport({ ratio: 1 });
-    await unlimited.tap();
-    await expect(unlimited).toHaveAttribute("aria-pressed", "true");
-    await expect(page.locator("main")).toHaveAttribute("data-remaining", "unlimited");
+    await hour.tap();
+    await expect(hour).toHaveAttribute("aria-pressed", "true");
+    await expect(page.locator("main")).toHaveAttribute("data-remaining", "3600000");
     const heights = await presets.evaluateAll(buttons => buttons.map(button => button.getBoundingClientRect().height));
     for (const height of heights) expect(height).toBeCloseTo(44, 2);
-    expect(await unlimited.evaluate(button => {
+    await page.evaluate(() => document.fonts.ready.then(() => true));
+    expect(await hour.evaluate(button => {
       const text = document.createRange();
       text.selectNodeContents(button.querySelector("span")!);
       const marker = button.querySelector("svg")!.getBoundingClientRect();
       const bounds = text.getBoundingClientRect();
-      return text.getClientRects().length === 1 && bounds.right <= marker.left && marker.right <= button.getBoundingClientRect().right;
+      const rows = new Set(Array.from(text.getClientRects(), rect => Math.round(rect.top)));
+      return rows.size === 1 && bounds.right <= marker.left && marker.right <= button.getBoundingClientRect().right;
     })).toBe(true);
 
-    await dialog.getByRole("button", { name: "Áp dụng", exact: true }).tap();
-    const error = dialog.getByRole("alert");
-    await expect(error).toContainText("Nhập số phút nguyên");
-    await expect(error).toHaveCSS("font-size", "14px");
-    await expect(error).toHaveCSS("border-radius", "12px");
-    await expect(error).toHaveCSS("overflow-wrap", "anywhere");
+    await expect(dialog.locator("form")).toHaveCount(0);
 
     const closeBeforeScroll = (await close.boundingBox())!;
-    const scrolled = await dialog.locator(".timer-controls").evaluate(body => {
-      body.scrollTop = body.scrollHeight;
-      return body.scrollTop;
-    });
-    expect(scrolled).toBeGreaterThan(0);
+    await dialog.locator(".timer-controls").evaluate(body => { body.scrollTop = body.scrollHeight; });
     await expect(close).toBeInViewport({ ratio: 1 });
     expect((await close.boundingBox())!.y).toBeCloseTo(closeBeforeScroll.y, 0);
     await close.tap();
@@ -517,13 +436,13 @@ test("compact portrait controls fit a 320 by 460 viewport", async ({ browser }) 
     }
 
     await page.getByRole("button", { name: /^Hẹn giờ:/ }).tap();
-    await button(page, "Không giới hạn").tap();
+    await button(page, "15 phút").tap();
     await button(page, "Đóng").tap();
-    await expect(page.locator(".timer-value")).toHaveText("Không giới hạn");
+    await expect(page.locator(".timer-value")).toHaveText("15 phút");
     const playBox = (await play.boundingBox())!;
     await page.touchscreen.tap(playBox.x + 2, playBox.y + playBox.height / 2);
     await expect(intro).toBeHidden();
-    await expect(page.locator(".timer-value")).toHaveText("∞");
+    await expect(page.locator(".timer-value")).toHaveText(/^\d{2}:\d{2}$/);
     await button(page, "Tạm dừng phiên thư giãn").tap();
     await expect(intro).toBeVisible();
     expect(await page.evaluate(() => [scrollY, document.documentElement.scrollHeight])).toEqual([0, 460]);
@@ -541,7 +460,6 @@ test("mobile dialogs share spacing and control sizes at 320 px", async ({ browse
       ["Âm thanh", [/^Chọn âm thanh/]],
       ["Tùy chọn", ["Tùy chọn"]],
       ["Hẹn giờ", [/^Hẹn giờ:/]],
-      ["Phiên thư giãn", ["Tùy chọn", "Phiên thư giãn"]],
       ["Phiên yêu thích", ["Tùy chọn", "Phiên yêu thích"]],
       ["Góp ý", ["Góp ý nhanh"]],
       ["Mặt cừu của bạn", ["Tùy chọn", "Mặt cừu của bạn"]],
@@ -552,7 +470,7 @@ test("mobile dialogs share spacing and control sizes at 320 px", async ({ browse
       const dialog = page.getByRole("dialog", { name: title, exact: true });
       const heading = dialog.getByRole("heading", { name: title, exact: true });
       const close = dialog.getByRole("button", { name: "Đóng", exact: true });
-      const body = dialog.locator(".feedback-body, .face-editor-body, :scope.touch-scroll-dialog > :not(.modal-heading), :scope.presets-dialog > .session-presets");
+      const body = dialog.locator(".feedback-body, .face-editor-body, :scope.touch-scroll-dialog > :not(.modal-heading)");
       await expect(body).toHaveCSS("padding-inline-start", "12px");
       await expect(body).toHaveCSS("padding-inline-end", "12px");
       await expect(body).toHaveCSS("padding-top", "12px");
@@ -636,9 +554,8 @@ test("the desktop dim switch stays on through interactions, sessions and reload"
   await button(page, "Lưu").click();
   await page.getByRole("article", { name: "Phiên tối", exact: true }).getByRole("button", { name: "Áp dụng", exact: true }).click();
   await expect(shade).toHaveAttribute("style", "opacity: 0.7;");
-  await options.click();
-  await button(page, "Phiên thư giãn").click();
-  await page.getByRole("button", { name: "Nghỉ 5 phút", exact: true }).click();
+  await selectDuration(page, 15);
+  await page.keyboard.press("Escape");
   await expect(shade).toHaveAttribute("style", "opacity: 0.7;");
 
   await page.reload();
@@ -676,7 +593,7 @@ test("the mobile dim switch stays reachable and tap does not clear its setting",
 });
 
 test("mute leaves visual fade intact; end dims only the scene and pointer wakes without restarting",async({page})=>{
-  await load(page,true);await custom(page,"1");await page.keyboard.press("Escape");await button(page,"Âm lượng").click();await button(page,"Tắt tiếng").click();await page.keyboard.press("Escape");await button(page,"Phát phiên thư giãn").click();await expect(page.locator("main")).toHaveAttribute("data-playing","true");await page.clock.fastForward(52500);expect(Number(await page.locator("main").getAttribute("data-fade"))).toBeCloseTo(.5,1);const opacity=await page.locator('.sleep-shade').evaluate(el=>Number((el as HTMLElement).style.opacity));expect(opacity).toBeCloseTo(.35,1);
+  await load(page,true);await selectDuration(page,15);await page.keyboard.press("Escape");await button(page,"Âm lượng").click();await button(page,"Tắt tiếng").click();await page.keyboard.press("Escape");await button(page,"Phát phiên thư giãn").click();await expect(page.locator("main")).toHaveAttribute("data-playing","true");await page.clock.fastForward(892500);expect(Number(await page.locator("main").getAttribute("data-fade"))).toBeCloseTo(.5,1);const opacity=await page.locator('.sleep-shade').evaluate(el=>Number((el as HTMLElement).style.opacity));expect(opacity).toBeCloseTo(.35,1);
   await page.clock.fastForward(8500);await expect(page.locator("main")).toHaveAttribute("data-playing","false");await expect(page.locator("main")).toHaveAttribute("data-fade","0.000");await expect(page.locator('.sleep-shade')).toHaveAttribute("style","opacity: 0.7;");await expect(page.getByRole("toolbar")).toBeVisible();await page.mouse.move(710,320);await page.clock.runFor(20);await expect(page.locator('.sleep-shade')).toHaveAttribute("style","opacity: 0;");await expect(page.locator("main")).toHaveAttribute("data-playing","false");
 });
 

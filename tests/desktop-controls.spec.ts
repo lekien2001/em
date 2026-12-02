@@ -8,7 +8,7 @@ async function fallback(page: Page) {
     } as any;
   });
 }
-for (const [width, height] of [[1366, 768], [1440, 900], [1920, 1080]]) test(`settings ${width}×${height}: aligned rows, segmented speed and nonmodal positioning`, async ({
+for (const [width, height] of [[1366, 768], [1440, 900], [1920, 1080]]) test(`settings ${width}×${height}: aligned rows and nonmodal positioning`, async ({
   page
 }) => {
   await page.setViewportSize({
@@ -29,66 +29,18 @@ for (const [width, height] of [[1366, 768], [1440, 900], [1920, 1080]]) test(`se
   });
   await expect(panel).toHaveAttribute("aria-modal", "false");
   await expect(panel).toHaveAttribute("data-side", "right");
-  await expect(panel.getByRole("combobox")).toHaveCount(1);
-  await expect(panel.getByRole("combobox", { name: "Chế độ hiển thị" })).toHaveValue("auto");
-  await expect(panel.getByRole("switch", {
-    name: "Hiện số đếm",
-    exact: true
-  })).not.toBeChecked();
-  await expect(panel.getByRole("radio", {
-    name: "Chậm",
-    exact: true
-  })).toBeChecked();
-  await panel.getByRole("radio", {
-    name: "Vừa",
-    exact: true
-  }).check();
-  await expect(panel.getByRole("radio", {
-    name: "Vừa",
-    exact: true
-  })).toBeChecked();
-  await panel.getByRole("switch", {
-    name: "Hiện số đếm",
-    exact: true
-  }).click();
+  await expect(panel.getByRole("combobox")).toHaveCount(0);
+  const count = panel.getByRole("switch", { name: "Hiện số đếm" });
+  await expect(count).not.toBeChecked();
+  await count.click();
   await expect(page.locator(".minimal-count")).toBeVisible();
-  await panel.getByRole("switch", {
-    name: "Giảm chuyển động",
-    exact: true
-  }).click();
-  await expect(panel.getByRole("radio", {
-    name: "Chậm",
-    exact: true
-  })).toBeChecked();
-  await expect(panel.getByRole("radio", {
-    name: "Vừa",
-    exact: true
-  })).toBeDisabled();
-  await expect(panel.getByText("Cố định ở Chậm khi giảm chuyển động.")).toBeVisible();
-  await panel.getByRole("switch", {
-    name: "Giảm chuyển động",
-    exact: true
-  }).click();
-  await expect(panel.getByRole("radio", {
-    name: "Vừa",
-    exact: true
-  })).toBeChecked();
-  await panel.getByRole("radio", {
-    name: "Vừa",
-    exact: true
-  }).focus();
-  await page.keyboard.press("ArrowLeft");
-  await expect(panel.getByRole("radio", {
-    name: "Chậm",
-    exact: true
-  })).toBeChecked();
   const p = (await panel.boundingBox())!,
     b = (await bar.boundingBox())!;
   expect(p.x).toBeGreaterThanOrEqual(b.x + b.width + 11);
   expect(p.x + p.width).toBeLessThanOrEqual(width - 11);
   expect(p.y).toBeGreaterThanOrEqual(11);
   expect(p.y + p.height).toBeLessThanOrEqual(height - 11);
-  const heights = await panel.locator(".setting-row, .speed-segments input").evaluateAll(els => els.map(el => (el as HTMLElement).offsetHeight));
+  const heights = await panel.locator(".setting-row").evaluateAll(els => els.map(el => (el as HTMLElement).offsetHeight));
   expect(heights.every(h => h >= 44)).toBe(true);
   await page.screenshot({
     path: `/tmp/em-settings-${width}.png`,
@@ -201,7 +153,7 @@ test("mute restores 72 percent after reload, slider zero keeps last audible valu
   }).click();
   await expect(slider).toHaveValue("0.72");
 });
-test("library has one name per sound; timer uses a fixed display and explains resetting", async ({
+test("library has one name per sound; fixed timer choices keep the playbar width", async ({
   page
 }) => {
   await fallback(page);
@@ -225,7 +177,6 @@ test("library has one name per sound; timer uses a fixed display and explains re
   await page.getByRole("button", {
     name: /^Hẹn giờ:/
   }).click();
-  await expect(page.getByText("Chọn thời lượng sẽ bắt đầu lại đồng hồ. Cộng phút giữ nguyên thời gian đã nghe.")).toBeVisible();
   await page.getByRole("button", {
     name: "15 phút",
     exact: true
@@ -233,10 +184,10 @@ test("library has one name per sound; timer uses a fixed display and explains re
   await expect(page.locator(".minimal-timer span")).toHaveText("15:00");
   await expect(page.getByRole("dialog", { name: "Hẹn giờ", exact: true })).toBeVisible();
   await page.getByRole("button", {
-    name: "Không giới hạn",
+    name: "60 phút",
     exact: true
   }).click();
-  await expect(page.locator(".minimal-timer span")).toHaveText("∞");
+  await expect(page.locator(".minimal-timer span")).toHaveText("1:00:00");
   expect((await page.locator(".minimal-bar").boundingBox())!.width).toBeCloseTo(width, 0);
 });
 test("short/narrow desktop panels stay within the viewport and resize in place", async ({

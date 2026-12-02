@@ -1,4 +1,4 @@
-import { restoreMix, validFavoriteConfig, type FavoriteConfig } from "./config";
+import { DEFAULT_DURATION, restoreMix, validFavoriteConfig, type FavoriteConfig } from "./config";
 export type Favorite = {
   id: string;
   name: string;
@@ -30,7 +30,11 @@ export function readFavorites(): {
       if (typeof entry?.id !== "string" || !entry.id || entries.some(saved => saved.id === entry.id) ||
           typeof entry.name !== "string" || entry.name !== entry.name.trim() || validateName(entry.name, entries) ||
           !validFavoriteConfig(config)) throw new Error("Invalid favorites");
-      entries.push({ id: entry.id, name: entry.name, config });
+      entries.push({
+        id: entry.id,
+        name: entry.name,
+        config: { ...config, duration: config.duration || DEFAULT_DURATION },
+      });
     }
     return {
       entries,

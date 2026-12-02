@@ -27,6 +27,7 @@ export function singleMix(id: SoundId, previous?: MixConfig): MixConfig {
 }
 export const enabledSounds = (mix: MixConfig) => SOUND_IDS.filter(id => mix[id].enabled);
 export const mixKey = (mix: MixConfig) => SOUND_IDS.map(id => `${+mix[id].enabled}:${mix[id].level}`).join("|");
+export const DEFAULT_DURATION = 30;
 export const validDuration = (v: unknown): v is number => typeof v === "number" && Number.isInteger(v) && v >= 0 && v <= 720;
 export const validFade = (v: unknown): v is FadeSeconds => v === 15 || v === 60 || v === 180;
 export function validMix(value: unknown): value is MixConfig {

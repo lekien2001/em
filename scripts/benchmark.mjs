@@ -14,7 +14,6 @@ try{for(const [width,height]of [[1366,768],[1440,900],[1920,1080]]){
   else {const x=width*.5,y=height*.5;await page.mouse.move(x,y);await page.mouse.down();for(let i=0;i<9;i++){const before=await host.getAttribute('data-rendered-frames');await page.mouse.move(x+8+i*2,y+.3*i);await page.waitForFunction(n=>document.querySelector('.canvas-host').dataset.renderedFrames!==n,before,{timeout:180000});}await page.mouse.up();}
   const samples=await host.evaluate((el,mode)=>el.emFrameSamples.filter(r=>r.mode===mode),mode),data=await host.evaluate(el=>({...el.dataset}));
   const row={width,height,mode,renderer,...stats(samples),data};results.push(row);console.log(JSON.stringify(row));
-  if(mode==='drag-paused'){await page.locator('canvas').focus();await page.keyboard.press('Home');await page.waitForTimeout(1100);}
  }
  await context.close();
 }await mkdir('artifacts',{recursive:true});await writeFile('artifacts/performance.json',JSON.stringify({clock:'real performance.now; no fake clock; one browser, serial cases',limitations:'Small diagnostic sample on SwiftShader, not an HP PC GPU performance claim',results,errors},null,2));expect(errors).toEqual([]);

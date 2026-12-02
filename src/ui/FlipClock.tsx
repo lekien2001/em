@@ -26,7 +26,7 @@ export function FlipClock({ value, playing, id }: {
     setFrame({ value, playing, previous: tick ? frame.value : undefined });
   }
 
-  if (!numeric) return <span id={id} className="flip-clock-plain">{value}</span>;
+  if (!numeric) return <span id={id}>{value}</span>;
 
   return (
     <span className="flip-clock" data-value={value}>

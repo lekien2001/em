@@ -48,9 +48,11 @@ async function alignedPanel(panel: Locator, leftEdges: string, rightEdges: strin
       leftErrors: edgeErrors(leftEdges, 'left', content.left),
       rightErrors: edgeErrors(rightEdges, 'right', content.right),
       closeError: Math.abs(rightInset - leftInset),
+      contentInsets: [content.left - frame.left, frame.right - content.right],
       scrolls: element.scrollHeight > element.clientHeight,
     };
   }, { leftEdges, rightEdges });
+  for (const inset of layout.contentInsets) expect(inset).toBeCloseTo(25, 0);
   expect(layout.closeWidth).toBe(44);
   expect(layout.closeHeight).toBe(44);
   if (layout.backSize) expect(layout.backSize).toEqual([44, 44]);
@@ -64,8 +66,8 @@ async function alignedPanel(panel: Locator, leftEdges: string, rightEdges: strin
 
 const settingsLeftEdges = '.desktop-settings h3, .setting-row > span:first-child, .setting-help, .setting-face small';
 const favoritesLeftEdges = '.favorites-panel > p, .favorites-panel form > label, #favorite-name, .favorite-card';
-const timerLeftEdges = '.timer-remaining > span, .compact-timers, .custom-timer label, #custom-minutes, .timer-extend, .timer-controls > .popover-note, .fade-options legend';
-const timerRightEdges = '.timer-remaining > strong, .compact-timers, .custom-timer .inline-fields, .timer-extend';
+const timerLeftEdges = '.timer-remaining > span, .compact-timers, .timer-controls > .popover-note, .fade-options legend';
+const timerRightEdges = '.timer-remaining > strong, .compact-timers';
 
 for (const [width, height] of [[1366, 768], [1440, 900], [1920, 1080]]) {
   for (const dpr of [1, 1.25, 1.5]) {
@@ -90,27 +92,14 @@ for (const [width, height] of [[1366, 768], [1440, 900], [1920, 1080]]) {
         const timerPanel = page.getByRole('dialog', { name: 'Hẹn giờ' });
         await alignedPanel(timerPanel, timerLeftEdges, timerRightEdges);
         const durations = page.locator('.compact-timers button');
-        for (const minutes of [15, 30, 60, 0]) {
-          const preset = button(page, minutes ? `${minutes} phút` : 'Không giới hạn');
+        for (const minutes of [15, 30, 60]) {
+          const preset = button(page, `${minutes} phút`);
           await preset.click();
           await expect(preset).toHaveAttribute('aria-pressed', 'true');
           await expect(durations.locator('svg')).toHaveCount(0);
           for (const duration of await durations.all()) await centeredLabel(duration, duration.locator('span'));
         }
-        await button(page, "30 phút").click();
-        const field = page.getByLabel("Số phút tùy chỉnh", { exact: true }), apply = button(page, "Áp dụng");
-        await field.fill("1.5"); await apply.click(); await expect(page.getByRole('alert')).toContainText('số phút nguyên');
-        await field.focus();
-        const focused = await field.evaluate(el => { const s = getComputedStyle(el); return { h: el.getBoundingClientRect().height, outline: s.outlineStyle, shadow: s.boxShadow, appearance: s.appearance }; });
-        expect(focused.h).toBe(44); expect(focused.outline).toBe('none'); expect(focused.shadow).toMatch(/0px 0px 0px 2px/); expect(focused.appearance).toBe('textfield');
-        const dimensions = await field.evaluate(element => {
-          const a = element.getBoundingClientRect();
-          const b = element.nextElementSibling!.getBoundingClientRect();
-          return { buttonWidth: b.width, heightDelta: b.height - a.height, topDelta: b.top - a.top };
-        });
-        expect(dimensions).toEqual({ buttonWidth: 80, heightDelta: 0, topDelta: 0 });
-        await field.fill("59"); await field.press('ArrowUp'); await expect(field).toHaveValue('60'); await apply.click();
-        await field.fill("720"); await apply.click(); await expect(page.locator('.minimal-timer > span')).toHaveText('12:00:00');
+        await expect(page.locator(".minimal-timer > span")).toHaveText("1:00:00");
         expect((await toolbar.boundingBox())!.width).toBe(initial.width);
         await withinViewport(page);
         if (dpr === 1) await page.getByRole('dialog').screenshot({ path: `/tmp/em-polish-timer-${width}.png`, animations: 'disabled' });
@@ -119,32 +108,15 @@ for (const [width, height] of [[1366, 768], [1440, 900], [1920, 1080]]) {
         const settingsTrigger = button(page, 'Tùy chọn');
         await settingsTrigger.click();
         const settingsPanel = page.getByRole('dialog', { name: 'Tùy chọn' });
-        const readSpeed = () => settingsPanel.locator('.speed-segments label > span').evaluateAll(segments => segments.map(segment => {
-          const cell = segment.getBoundingClientRect();
-          const text = document.createRange();
-          text.selectNodeContents(segment);
-          const label = text.getBoundingClientRect();
-          return {
-            width: cell.width, height: cell.height,
-            dx: Math.abs((cell.left + cell.right - label.left - label.right) / 2),
-            dy: Math.abs((cell.top + cell.bottom - label.top - label.bottom) / 2),
-          };
-        }));
-        await expect.poll(async () => {
-          const speed = await readSpeed();
-          return speed.length === 2 && Math.abs(speed[0].width - speed[1].width) <= 1 &&
-            speed.every(cell => Math.abs(cell.height - 44) <= .05 && cell.dx <= 1 && cell.dy <= 1);
-        }).toBe(true);
         const slots = await page.locator('.desktop-settings .setting-slot').evaluateAll(els => els.map(el => {
           const row = el.parentElement!.getBoundingClientRect(), slot = el.getBoundingClientRect(), visual = el.firstElementChild!.getBoundingClientRect();
           return { center: slot.x + slot.width / 2, dy: Math.abs(row.y + row.height / 2 - visual.y - visual.height / 2), dx: Math.abs(slot.x + slot.width / 2 - visual.x - visual.width / 2) };
         }));
         expect(Math.max(...slots.map(s => s.center)) - Math.min(...slots.map(s => s.center))).toBeLessThanOrEqual(1);
         expect(slots.every(s => s.dx <= 1 && s.dy <= 1)).toBe(true);
-        await expect(page.locator('.desktop-settings .setting-chevron')).toHaveCount(4);
+        await expect(page.locator('.desktop-settings .setting-chevron')).toHaveCount(3);
         expect(await page.locator('.desktop-settings .setting-chevron').evaluateAll(els => els.every(el => el.tagName.toLowerCase() === 'svg'))).toBe(true);
-        await page.getByRole('switch', { name: 'Giảm chuyển động' }).click();
-        await alignedPanel(settingsPanel, settingsLeftEdges, '.setting-slot, .speed-segments');
+        await alignedPanel(settingsPanel, settingsLeftEdges, '.setting-slot');
         const rowInsets = await settingsPanel.locator('.setting-row').evaluateAll(rows => rows.map(row => {
           const style = getComputedStyle(row);
           return [style.paddingLeft, style.paddingRight];
@@ -199,9 +171,11 @@ test('favorite cards keep equal actions and return focus after rename/cancel/del
 test('keyboard focus stays visible without a second ring; high contrast retains field focus',async({page})=>{
   await fallback(page);await page.goto('/');await page.keyboard.press('Tab');const play=button(page,'Phát phiên thư giãn');await expect(play).toBeFocused();
   expect(await play.evaluate(el=>{const s=getComputedStyle(el);return el.matches(':focus-visible')&&s.outlineStyle==='solid'&&s.outlineWidth==='2px'&&s.outlineOffset==='2px';})).toBe(true);
-  await button(page,'Tùy chọn').click();const slow=page.getByRole('radio',{name:'Chậm',exact:true});await slow.focus();await slow.press('ArrowRight');await expect(page.getByRole('radio',{name:'Vừa',exact:true})).toBeChecked();
-  const ring=await page.getByRole('radio',{name:'Vừa',exact:true}).evaluate(el=>{const s=getComputedStyle(el.nextElementSibling!);return {w:s.outlineWidth,offset:s.outlineOffset};});expect(ring).toEqual({w:'2px',offset:'2px'});
-  await page.keyboard.press('Escape');await page.getByRole('button',{name:/^Hẹn giờ:/}).click();await page.emulateMedia({forcedColors:'active'});const field=page.getByLabel('Số phút tùy chỉnh',{exact:true});await field.focus();
+  await button(page,"Tùy chọn").click();
+  await button(page,"Phiên yêu thích").click();
+  await page.emulateMedia({forcedColors:"active"});
+  const field = page.getByLabel("Lưu cấu hình hiện tại");
+  await field.focus();
   const high=await field.evaluate(el=>{const s=getComputedStyle(el);return{w:s.outlineWidth,style:s.outlineStyle,shadow:s.boxShadow};});expect(high.w).toBe('2px');expect(high.style).toBe('solid');expect(high.shadow).toBe('none');
 });
 
@@ -212,7 +186,7 @@ test('short desktop popovers keep symmetrical content while scrolling', async ({
   const settingsTrigger = button(page, 'Tùy chọn');
   await settingsTrigger.click();
   const settings = page.getByRole('dialog', { name: 'Tùy chọn' });
-  expect((await alignedPanel(settings, settingsLeftEdges, '.setting-slot, .speed-segments')).scrolls).toBe(true);
+  await alignedPanel(settings, settingsLeftEdges, '.setting-slot');
   const openFavorites = settings.getByRole('button', { name: 'Phiên yêu thích' });
   await openFavorites.hover({ position: { x: 4, y: 22 } });
   await expect.poll(() => openFavorites.evaluate(element => getComputedStyle(element).backgroundColor)).not.toBe('rgba(0, 0, 0, 0)');
@@ -232,9 +206,6 @@ test('short desktop popovers keep symmetrical content while scrolling', async ({
   const timerTrigger = page.getByRole('button', { name: /^Hẹn giờ:/ });
   await timerTrigger.click();
   const timer = page.getByRole('dialog', { name: 'Hẹn giờ' });
-  expect((await alignedPanel(timer, timerLeftEdges, timerRightEdges)).scrolls).toBe(true);
-  await timer.getByRole('button', { name: '3 phút', exact: true }).scrollIntoViewIfNeeded();
-  expect(await timer.evaluate(element => element.scrollTop)).toBeGreaterThan(0);
   await alignedPanel(timer, timerLeftEdges, timerRightEdges);
   await page.keyboard.press('Escape');
   await expect(timerTrigger).toBeFocused();

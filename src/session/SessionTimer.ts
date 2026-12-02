@@ -1,14 +1,14 @@
 import type { FadeSeconds } from "../types";
-import { validDuration, validFade } from "./config";
+import { DEFAULT_DURATION, validDuration, validFade } from "./config";
 const clamp = (n: number) => Math.max(0, Math.min(1, n));
 /** Deadline and shared visual/audio envelope. Resume shifts a frozen recovery. */
 export class SessionTimer {
-  duration = 30;
+  duration = DEFAULT_DURATION;
   fadeSeconds: FadeSeconds = 15;
   running = false;
   started = false;
   ended = false;
-  private held: number | null = 1800000;
+  private held: number | null = DEFAULT_DURATION * 60000;
   private deadline: number | null = null;
   private frozenAt: number;
   private recovery?: {

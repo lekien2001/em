@@ -34,6 +34,15 @@ export function AnchoredPanel({
     const measure = () => {
       measurementFrame = 0;
       const style = getComputedStyle(element);
+      if (style.scrollbarGutter === "stable both-edges") {
+        // Trừ phần chừa cho thanh cuộn để lề nội dung giữ đúng 24 px.
+        const borders = parseFloat(style.borderLeftWidth) + parseFloat(style.borderRightWidth);
+        const gutter = Math.max(0, (element.offsetWidth - element.clientWidth - borders) / 2);
+        const inset = gutter + "px";
+        if (element.style.getPropertyValue("--popover-scrollbar-inset") !== inset) {
+          element.style.setProperty("--popover-scrollbar-inset", inset);
+        }
+      }
       const verticalInsets = parseFloat(style.paddingTop) + parseFloat(style.paddingBottom) + element.offsetHeight - element.clientHeight;
       const next = placePanel({
         width: innerWidth,
