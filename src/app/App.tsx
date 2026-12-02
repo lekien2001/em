@@ -175,6 +175,8 @@ export function App() {
       <DL
         rainy={rainy}
         playing={session.playing}
+        ended={session.ended}
+        onDanceAudio={session.setDanceBeats}
         editorOpen={panel === "face"}
         reduced={reduced}
         speed="slow"

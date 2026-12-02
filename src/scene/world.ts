@@ -28,7 +28,8 @@ import { SHEEP_FACE_STYLES } from "../face/sheepPresets";
 import { BARNS, JUMP_YAW } from "./barnLayout";
 import { createBarns } from "./barns";
 import { harmonize } from "./materials";
-import { contactExposure, createNaturalMotion } from "./sheep/natural";
+import { contactExposure, createNaturalMotion, smooth } from "./sheep/natural";
+import type { SheepReactionFrame } from "./sheep/reactions";
 import { SheepActor } from "./sheep/SheepActor";
 import {
   APPROACH_PATH,
@@ -125,6 +126,7 @@ export async function createWorld(scene: Object3D, assets: AssetLoader) {
       meadowNormal,
       moonTexture,
       cloudTexture,
+      puzzledTexture,
     ] = await Promise.all([
       assets.model("sheep-model"),
       assets.model("fence-model"),
@@ -132,6 +134,7 @@ export async function createWorld(scene: Object3D, assets: AssetLoader) {
       assets.texture("meadow-normal", false),
       assets.texture("moon"),
       assets.texture("cloud"),
+      assets.texture("puzzled-mark", false),
     ]),
     wind = {
       value: 0,
@@ -399,7 +402,7 @@ export async function createWorld(scene: Object3D, assets: AssetLoader) {
           ? RETURN_PATH.sample(age).distance
           : RETURN_PATH.length + ENTRANCE_PATH.sample(age).distance,
   });
-  const sheepFaces = new FaceAttachment(actors.map(actor => actor.root), SHEEP_FACE_STYLES);
+  const sheepFaces = new FaceAttachment(actors.map(actor => actor.root), SHEEP_FACE_STYLES, puzzledTexture);
   const world = {
     root: root,
     actors: actors,
@@ -427,6 +430,7 @@ export async function createWorld(scene: Object3D, assets: AssetLoader) {
       PA: boolean,
       _: PerspectiveCamera,
       activeSeconds?: number,
+      reaction?: SheepReactionFrame,
     ) {
       PA || (environmentTime += Math.max(0, Z - previousPhase));
       previousPhase = Z;
@@ -446,7 +450,8 @@ export async function createWorld(scene: Object3D, assets: AssetLoader) {
       } else if (rain) {
         rain.lines.visible = false;
       }
-      barns.update(Z);
+      barns.update(reaction ? actors.map((_, index) => index === reaction.index
+        ? reaction.phase : index === reaction.waiting?.index ? reaction.waiting.phase : Z) : Z);
       nA.opacity = 0.62 + Math.sin(environmentTime * 0.32) * 0.1;
       actors.forEach((DA, wA) => {
         let IA = DA.root.position,
@@ -465,7 +470,13 @@ export async function createWorld(scene: Object3D, assets: AssetLoader) {
       });
       sheepContacts.instanceMatrix.needsUpdate = true;
       sheepContactOpacities.needsUpdate = true;
-      motion.update(Z, activeSeconds, PA);
+      motion.update(Z, activeSeconds, PA, reaction);
+      const puzzled = reaction?.pose?.kind === "puzzled" ? reaction : undefined;
+      if (puzzled?.pose) {
+        const t = puzzled.elapsed;
+        const alpha = smooth(.20, .35, t) * (1 - smooth(1.65, 1.90, t));
+        sheepFaces.setPuzzledMark(puzzled.index, puzzled.pose.side, alpha, _.position);
+      } else sheepFaces.setPuzzledMark(-1, 1, 0, _.position);
     },
     quality(Z: Quality) {
       grass.quality(Z);

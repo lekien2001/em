@@ -9,6 +9,7 @@ export type FadeSeconds = 15 | 60 | 180;
 export type FaceAppearance = { readonly canvas: HTMLCanvasElement; readonly revision: number };
 export type SceneProps = {
   playing: boolean;
+  ended?: boolean;
   editorOpen?: boolean;
   light?: boolean;
   rainy?: boolean;
@@ -16,6 +17,7 @@ export type SceneProps = {
   speed: SheepSpeed;
   sessionId: number;
   onCount(): void;
+  onDanceAudio?(offsets: readonly number[]): void;
   onReady(ready: boolean): void;
   face?: FaceAppearance | null;
   onFaceError?(message: string): void;

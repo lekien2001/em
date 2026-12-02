@@ -1,4 +1,5 @@
 import {
+  Euler,
   Quaternion,
   Vector3,
   type AnimationAction,
@@ -7,6 +8,8 @@ import {
   type Object3D,
   type SkinnedMesh,
 } from "three";
+import { danceMotion, DANCE_END, DANCE_LENGTH, DANCE_START } from "./danceMotion";
+import type { SheepReactionFrame, SheepReactionPose } from "./reactions";
 export type State = "Idle" | "Walk" | "Jump" | "Land";
 export type Pose = {
   x: number;
@@ -228,6 +231,8 @@ export class NaturalSheep {
     headYaw: 0,
     earL: 0,
     earR: 0,
+    reaction: "",
+    reactionWeight: 0,
   };
   private readonly legs: {
     upper: Bone;
@@ -237,6 +242,11 @@ export class NaturalSheep {
   private readonly head: Bone;
   private readonly body: Bone;
   private readonly ears: Bone[];
+  private readonly danceBodyBase: Vector3;
+  private readonly danceHeadBase: Quaternion;
+  private readonly danceBodyEuler = new Euler(0, 0, 0, "ZYX");
+  private readonly danceHeadEuler = new Euler(0, 0, 0, "YXZ");
+  private readonly dancePole = new Vector3();
   private readonly v: Vector3[];
   private readonly q: Quaternion[];
   private readonly anchor = {
@@ -264,6 +274,8 @@ export class NaturalSheep {
     }));
     this.head = actor.root.getObjectByName("Head") as Bone;
     this.body = actor.root.getObjectByName("Body") as Bone;
+    this.danceBodyBase = this.body.position.clone();
+    this.danceHeadBase = this.head.quaternion.clone();
     this.ears = ["EarL", "EarR"].map(
       (n) => actor.root.getObjectByName(n) as Bone,
     );
@@ -324,6 +336,8 @@ export class NaturalSheep {
     localFoot: Vector3,
     target: Vector3,
     poleSign: number,
+    outward = 0,
+    bendHint?: Vector3,
   ) {
     const [h, k, f, dir, pole, knee, from, to, adjusted] = this.v;
     upper.getWorldPosition(h);
@@ -338,7 +352,8 @@ export class NaturalSheep {
       );
     dir.subVectors(target, h).normalize();
     adjusted.copy(h).addScaledVector(dir, r);
-    pole.set(0, 0, poleSign).applyQuaternion(this.actor.root.quaternion);
+    if (bendHint) pole.copy(bendHint);
+    else pole.set(outward, 0, poleSign * (outward ? .35 : 1)).applyQuaternion(this.actor.root.quaternion);
     pole.addScaledVector(dir, -pole.dot(dir));
     if (pole.lengthSq() < 1e-7) pole.set(1, 0, 0);
     pole.normalize();
@@ -359,7 +374,7 @@ export class NaturalSheep {
     to.subVectors(adjusted, k);
     this.rotate(lower, from, to);
   }
-  update(phase: number, seconds: number, reduced: boolean) {
+  update(phase: number, seconds: number, reduced: boolean, reaction?: SheepReactionPose) {
     this.restoreBase();
     const root = this.actor.root,
       a = this.a,
@@ -367,6 +382,8 @@ export class NaturalSheep {
       pose = a.getPose(phase, this.index),
       state = this.actor.active;
     this.diagnostics.state = state;
+    this.diagnostics.reaction = reaction?.kind ?? "";
+    this.diagnostics.reactionWeight = 0;
     if (!root.visible) {
       this.diagnostics.headYaw =
         this.diagnostics.earL =
@@ -434,6 +451,61 @@ export class NaturalSheep {
       if (i === 0) this.diagnostics.earL = angle;
       else this.diagnostics.earR = angle;
     });
+    const scratching = reaction?.kind === "scratch" ? reaction : undefined;
+    const dancing = reaction?.kind === "dance";
+    let rise = 0, reach = 0, beat = 0;
+    if (reaction) {
+      const { kind, progress: p, side } = reaction;
+      const strength = reduced ? .62 : 1;
+      const blend = strength * smooth(0, .16, p) * (1 - smooth(.78, 1, p));
+      this.diagnostics.reactionWeight = blend;
+      if (kind === "scratch") {
+        const t = p * 2.1;
+        const shift = smooth(.06, .38, t) * (1 - smooth(1.78, 2.08, t));
+        rise = smooth(.35, .82, t) * (1 - smooth(1.43, 1.86, t));
+        reach = smooth(.65, .88, t) * (1 - smooth(1.43, 1.68, t));
+        beat = smooth(.87, .96, t) - smooth(.99, 1.08, t)
+          + smooth(1.12, 1.21, t) - smooth(1.25, 1.37, t);
+        // Dựng thân quanh hông để hai chân sau vẫn tì đất.
+        const pivot = this.v[10].set(0, -.32, -.50);
+        const before = this.v[11].copy(pivot).applyQuaternion(this.body.quaternion);
+        this.body.rotateX(-1.13 * rise);
+        this.body.rotateY(side * .16 * reach);
+        this.body.position.add(before.sub(pivot.applyQuaternion(this.body.quaternion)));
+        this.body.position.z -= .12 * shift;
+        this.body.position.y -= .045 * shift + .055 * rise;
+        this.head.rotateX(.46 * rise);
+        this.head.rotateZ(side * .22 * reach * strength);
+      } else if (kind === "dance") {
+        const t = p * DANCE_LENGTH;
+        const motion = danceMotion(t);
+        const hip = strength * motion.hip, torso = strength * motion.torso, bob = strength * motion.bob;
+        rise = smooth(.24, DANCE_START, t) * (1 - smooth(DANCE_END, 2.88, t));
+        // Phối đúng tư thế đã duyệt ở giữa đoạn dựng người và hạ chân.
+        const pivot = this.v[10].set(0, -.32, -.50);
+        const bodyPose = this.q[3].setFromEuler(this.danceBodyEuler.set(-1.28 + .04 * bob, .15 * torso, .36 * hip));
+        const bodyPosition = this.v[11].copy(this.danceBodyBase).add(pivot);
+        bodyPosition.x += .29 * hip;
+        bodyPosition.y -= .23 - .06 * bob;
+        bodyPosition.z -= .09;
+        bodyPosition.sub(pivot.applyQuaternion(bodyPose));
+        this.body.quaternion.slerp(bodyPose, rise);
+        this.body.position.lerp(bodyPosition, rise);
+        const headPose = this.q[4].setFromEuler(this.danceHeadEuler.set(.065 * bob, -.22 * hip, -.11 * torso))
+          .multiply(this.danceHeadBase)
+          .premultiply(bodyPose.copy(this.body.quaternion).invert());
+        this.head.quaternion.slerp(headPose, rise);
+      } else {
+        const glance = strength * (walking ? .66 : 1) * (
+          .69 * smooth(.12, .30, p) - 1.27 * smooth(.405, .58, p)
+          + (.58 - .28 * side) * smooth(.65, .82, p) + .28 * side * smooth(.88, 1, p)
+        );
+        this.head.rotateZ(glance);
+        this.head.rotateY(side * .28 * strength * smooth(.66, .81, p) * (1 - smooth(.88, 1, p)));
+        this.ears[side === 1 ? 1 : 0].rotateY(side * .40 * strength *
+          smooth(.015, .095, p) * (1 - smooth(.48, .82, p)));
+      }
+    }
     root.updateMatrixWorld(true);
     if (!walking && !idle) return;
     const path = this.paths[age < 6.4 ? 0 : 1],
@@ -465,7 +537,39 @@ export class NaturalSheep {
         );
         target.lerpVectors(foot, target, walkBlend);
       } else target.y = a.groundHeight(target.x, target.z) + 0.004;
-      this.solve(upper, lower, c.local, target, c.pole);
+      let outward = 0;
+      let bendHint: Vector3 | undefined;
+      if ((scratching || dancing) && rise > 0) {
+        const side = c.name.endsWith("R") ? 1 : -1;
+        if (c.name.startsWith("Back")) {
+          root.localToWorld(pinned.set(side * (dancing ? .435 : .43), 0, dancing ? -.55 : -.54));
+          pinned.y = a.groundHeight(pinned.x, pinned.z) + (dancing ? .005 : .004);
+          target.lerp(pinned, smooth(.06, .34, rise));
+        } else {
+          if (dancing) {
+            // Neo móng và vai theo khớp đầu để móng đi cùng đầu khi đổi bên.
+            this.head.localToWorld(pinned.set(-side * .355, .17, .405));
+            const shoulder = this.head.localToWorld(this.v[10].set(-side * .60, .32, -.015));
+            upper.position.lerp(this.body.worldToLocal(shoulder), rise);
+            root.updateMatrixWorld(true);
+            bendHint = this.dancePole.set(side * rise, .69 * rise, c.pole * (1 - rise) + .26 * rise)
+              .applyQuaternion(root.quaternion);
+            target.lerp(pinned, rise);
+          } else {
+            pinned.set(side * .48, -.55, .60);
+            if (side === scratching?.side) {
+              const nearHip = this.v[10].set(side * (.76 - .065 * beat), -.36 + .10 * beat, -.15 - .10 * beat);
+              pinned.lerp(nearHip, reach);
+              upper.position.z -= .24 * reach;
+              root.updateMatrixWorld(true);
+              outward = side * reach;
+            }
+            this.body.localToWorld(pinned);
+            target.lerp(pinned, smooth(0, .62, rise));
+          }
+        }
+      }
+      this.solve(upper, lower, c.local, target, c.pole, outward, bendHint);
       const solved = this.v[12].copy(c.local).applyMatrix4(lower.matrixWorld),
         d = this.diagnostics.feet[i];
       d.stance = stance * walkBlend;
@@ -521,9 +625,13 @@ export function createNaturalMotion(actors: Actor[], adapters: Adapters) {
     reduced: false,
   };
   return {
-    update(phase: number, seconds: number | undefined, reduced: boolean) {
+    update(phase: number, seconds: number | undefined, reduced: boolean, reaction?: SheepReactionFrame) {
       const active = seconds ?? diagnostics.activeSeconds;
-      controllers.forEach((c) => c.update(phase, active, reduced));
+      controllers.forEach(c => {
+        const current = reaction?.index === c.index ? reaction : undefined;
+        const waiting = reaction?.waiting?.index === c.index ? reaction.waiting : undefined;
+        c.update(current?.phase ?? waiting?.phase ?? phase, active, reduced, current?.pose);
+      });
       diagnostics.phase = phase;
       diagnostics.activeSeconds = active;
       diagnostics.reduced = reduced;

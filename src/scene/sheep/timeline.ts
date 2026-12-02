@@ -1,10 +1,10 @@
 import type { Point2 } from "../barnLayout";
 import { BARNS, JUMP_YAW, barnPoint } from "../barnLayout";
 import type { Pose } from "./natural";
-export function crossingCount(phase: number) {
+export function crossingCount(phase: number | readonly number[]) {
   let A = 0;
   for (let i = 0; i < 3; i++)
-    A += Math.max(0, Math.floor((phase - (7.6 + i * 6)) / SHEEP_CYCLE) + 1);
+    A += Math.max(0, Math.floor(((typeof phase === "number" ? phase : phase[i]) - (7.6 + i * 6)) / SHEEP_CYCLE) + 1);
   return A;
 }
 export function hermite(
@@ -80,11 +80,11 @@ export function sheepAge(phase: number, index: number) {
   let i = phase - index * 6;
   return i < 0 ? -1 : ((i % SHEEP_CYCLE) + SHEEP_CYCLE) % SHEEP_CYCLE;
 }
-export function barnDoors(phase: number) {
+export function barnDoors(phase: number | readonly number[]) {
   let A = 0,
     i = 0;
   for (let I = 0; I < 3; I++) {
-    let E = sheepAge(phase, I);
+    let E = sheepAge(typeof phase === "number" ? phase : phase[I], I);
     E < 0 ||
       ((A = Math.max(A, ease((E - 0.35) / 0.7) * (1 - ease((E - 4) / 0.7)))),
       (i = Math.max(i, ease((E - 13) / 0.7) * (1 - ease((E - 16.6) / 0.7)))));

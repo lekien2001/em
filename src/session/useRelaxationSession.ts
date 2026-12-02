@@ -209,6 +209,7 @@ export function useRelaxationSession() {
     volume,
     setVolume,
     toggleMute,
+    setDanceBeats: (offsets: readonly number[]) => audio.current?.setDanceBeats(offsets),
     playing: timer.running,
     started: timer.started,
     starting,

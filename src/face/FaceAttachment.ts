@@ -1,4 +1,4 @@
-import { Bone, BufferGeometry, CanvasTexture, Float32BufferAttribute, FrontSide, Group, Matrix4, Mesh, MeshBasicMaterial, MeshStandardMaterial, SkinnedMesh, SphereGeometry, SRGBColorSpace, Vector2, Vector3, type Object3D, type Material } from "three";
+import { Bone, BufferGeometry, CanvasTexture, Float32BufferAttribute, FrontSide, Group, Matrix4, Mesh, MeshBasicMaterial, MeshStandardMaterial, PlaneGeometry, SkinnedMesh, SphereGeometry, SRGBColorSpace, Vector2, Vector3, type Object3D, type Material, type Texture } from "three";
 import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
 import { release } from "../assets/dispose";
 import type { FaceAppearance } from "../types";
@@ -68,6 +68,22 @@ export function withoutFaceFeatures(mesh: SkinnedMesh, head: Bone): BufferGeomet
 function surface(x: number, y: number, offset: number = C.offset) {
   return C.center[2] + C.radii[2] * Math.sqrt(Math.max(.015, 1 - (x / C.radii[0]) ** 2 - ((y - C.center[1]) / C.radii[1]) ** 2)) + offset;
 }
+function markGeometry(toHead: Matrix4, side: number, photo: boolean) {
+  const geometry = new PlaneGeometry(.83, .66, 8, 6);
+  const vertices = geometry.getAttribute("position");
+  const point = new Vector3();
+  for (let i = 0; i < vertices.count; i++) {
+    const u = vertices.getX(i);
+    const x = .77 * u + side * (photo ? .245 : .26);
+    const y = vertices.getY(i) + (photo ? 1.985 : 2.01);
+    const z = (photo ? 1.21 : 1.24) - side * .64 * u + .10 * (1.86 - y);
+    point.set(x, y, z).applyMatrix4(toHead);
+    vertices.setXYZ(i, point.x, point.y, point.z);
+  }
+  geometry.computeVertexNormals();
+  geometry.computeBoundingSphere();
+  return geometry;
+}
 function photoGeometry(toHead: Matrix4) {
   const positions: number[] = [],
     uv: number[] = [],
@@ -131,7 +147,12 @@ export class FaceAttachment {
   private applied: FaceAppearance | null = null;
   private disposed = false;
   private visible = false;
-  constructor(roots: Object3D[], styles: readonly SheepFaceStyle[]) {
+  private marks: Mesh<PlaneGeometry, MeshBasicMaterial>[] = [];
+  private markGeometries: PlaneGeometry[] = [];
+  private markMaterial?: MeshBasicMaterial;
+  private markForward = new Vector3();
+  private markView = new Vector3();
+  constructor(roots: Object3D[], styles: readonly SheepFaceStyle[], puzzledTexture?: Texture) {
     if (styles.length !== roots.length) throw new Error("Số kiểu mặt cừu không khớp mô hình.");
     const first = roots[0],
       head = first.getObjectByName(C.head);
@@ -146,6 +167,21 @@ export class FaceAttachment {
     if (!source || !wool) throw new Error("Không tìm thấy bề mặt đầu cừu tương thích.");
     const boneIndex = source.skeleton.bones.indexOf(head);
     const toHead = source.skeleton.boneInverses[boneIndex].clone().multiply(source.bindMatrix);
+    if (puzzledTexture) {
+      this.markForward.set(0, 0, 1).transformDirection(toHead);
+      this.markGeometries = [false, true].flatMap(photo => [-1, 1].map(side => markGeometry(toHead, side, photo)));
+      this.markMaterial = new MeshBasicMaterial({
+        map: puzzledTexture, transparent: true, depthWrite: false, toneMapped: false,
+        polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2,
+      });
+      // Tách nền trắng thành alpha và giữ nguyên đường viền ba nét trong ảnh mẫu.
+      this.markMaterial.onBeforeCompile = shader => {
+        shader.fragmentShader = shader.fragmentShader.replace("#include <map_fragment>", `
+          vec4 markPixel = texture2D( map, vMapUv );
+          diffuseColor *= vec4( 0.638, 0.0, 0.0, ( 1.0 - markPixel.g ) * markPixel.a );
+        `);
+      };
+    }
     const candidates: {
       mesh: SkinnedMesh;
       original: BufferGeometry;
@@ -228,6 +264,26 @@ export class FaceAttachment {
       group.add(face, rim);
       bone.add(group);
       this.groups.push(group);
+      if (this.markMaterial) {
+        const mark = new Mesh(this.markGeometries[0], this.markMaterial);
+        mark.name = "Dấu đỏ khi bối rối";
+        mark.visible = false;
+        mark.renderOrder = 4;
+        bone.add(mark);
+        this.marks.push(mark);
+      }
+    }
+  }
+  setPuzzledMark(index: number, side: -1 | 1, opacity: number, eye: Vector3) {
+    if (!this.markMaterial) return;
+    for (const [i, mark] of this.marks.entries()) {
+      mark.visible = false;
+      if (i !== index || opacity <= .005 || !mark.parent) continue;
+      const towardCamera = mark.parent.worldToLocal(this.markView.copy(eye)).normalize();
+      const visible = Math.max(0, Math.min(1, towardCamera.dot(this.markForward) * 7));
+      this.markMaterial.opacity = opacity * visible;
+      mark.geometry = this.markGeometries[(this.visible ? 2 : 0) + (side === 1 ? 1 : 0)];
+      mark.visible = this.markMaterial.opacity > .005;
     }
   }
   set(face: FaceAppearance | null) {
@@ -261,6 +317,11 @@ export class FaceAttachment {
     if (this.disposed) return;
     this.set(null);
     this.disposed = true;
+    this.marks.forEach(mark => mark.removeFromParent());
+    this.marks.length = 0;
+    this.markGeometries.forEach(release);
+    this.markGeometries.length = 0;
+    if (this.markMaterial) release(this.markMaterial);
     this.groups.forEach(g => g.removeFromParent());
     this.groups.length = 0;
     this.presets.forEach(preset => preset.removeFromParent());

@@ -44,6 +44,7 @@ export class AudioEngine {
   private wantedPlaying = false;
   private disposed = false;
   private envelopeStarted = false;
+  private readonly danceSounds = new Map<OscillatorNode, GainNode>();
   constructor(
     private readonly reportPlayback?: (status: PlaybackStatus) => void,
     private readonly expired = () => false,
@@ -330,8 +331,39 @@ export class AudioEngine {
     this.gate.gain.cancelAndHoldAtTime(now);
     this.gate.gain.linearRampToValueAtTime(1, now + .08);
   }
+  setDanceBeats(offsets: readonly number[]) {
+    for (const [source, gain] of this.danceSounds) {
+      source.stop();
+      source.disconnect();
+      gain.disconnect();
+    }
+    this.danceSounds.clear();
+    const { context, master } = this;
+    if (!context || !master || context.state !== "running" || !this.wantedPlaying || this.expired()) return;
+    const start = context.currentTime;
+    for (const offset of offsets) {
+      const at = start + offset;
+      const source = context.createOscillator(), gain = context.createGain();
+      // Tạo tiếng gõ mềm trong bản phối, dùng chung âm lượng và mức dịu dần của phiên.
+      source.frequency.setValueAtTime(245, at);
+      source.frequency.exponentialRampToValueAtTime(112, at + .10);
+      gain.gain.setValueAtTime(0, at);
+      gain.gain.linearRampToValueAtTime(.028, at + .011);
+      gain.gain.exponentialRampToValueAtTime(.0001, at + .11);
+      source.connect(gain).connect(master);
+      this.danceSounds.set(source, gain);
+      source.onended = () => {
+        if (!this.danceSounds.delete(source)) return;
+        source.disconnect();
+        gain.disconnect();
+      };
+      source.start(at);
+      source.stop(at + .12);
+    }
+  }
   pause() {
     this.wantedPlaying = false;
+    this.setDanceBeats([]);
     this.request++;
     clearTimeout(this.fallbackTimer);
     this.firstSound?.resolve(false);
@@ -354,6 +386,7 @@ export class AudioEngine {
     if (this.disposed) return;
     this.disposed = true;
     this.wantedPlaying = false;
+    this.setDanceBeats([]);
     this.request++;
     clearTimeout(this.fallbackTimer);
     this.firstSound?.resolve(false);

@@ -1,4 +1,5 @@
 export const sourceAssets = {
+  "puzzled-mark": { url: "/assets/puzzled-mark.png" },
   moon: {
     url: "/assets/95e928fecd106f2c.webp",
     width: 1024,

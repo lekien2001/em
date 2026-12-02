@@ -1,16 +1,21 @@
 import {
   ACESFilmicToneMapping,
   AmbientLight,
+  Box3,
   Color,
   DirectionalLight,
   Fog,
   HemisphereLight,
   MathUtils,
+  Matrix4,
   PCFShadowMap,
   PerspectiveCamera,
+  Ray,
+  Raycaster,
   Scene,
   Spherical,
   SRGBColorSpace,
+  Vector2,
   Vector3,
   WebGLRenderer,
 } from "three";
@@ -23,7 +28,8 @@ import { FrameMonitor } from "./FrameMonitor";
 import { benchmarkRender, renderExperiment } from "./renderBenchmark";
 import { QualityController } from "./quality";
 import { cacheStaticShadows } from "./shadows";
-import { SceneClock, sheepPose } from "./sheep/timeline";
+import { SheepReactions, type SheepReactionFrame } from "./sheep/reactions";
+import { crossingCount, SceneClock, sheepPose } from "./sheep/timeline";
 import {
   FOG_FAR,
   FOG_NEAR,
@@ -74,7 +80,7 @@ export function createSceneRenderer(
   let canvas = renderer.domElement;
   canvas.setAttribute(
     "aria-label",
-    "Đồi cỏ và cừu 3D. Kéo để xoay, cuộn hoặc chụm hai ngón để thu phóng.",
+    "Đồi cỏ và cừu 3D. Chạm vào cừu để tương tác. Kéo để xoay, cuộn hoặc chụm hai ngón để thu phóng.",
   );
   canvas.tabIndex = 0;
   host.appendChild(canvas);
@@ -112,6 +118,14 @@ export function createSceneRenderer(
   orbit.minPolarAngle = CAMERA_LIMITS.minPolarAngle;
   orbit.maxPolarAngle = CAMERA_LIMITS.maxPolarAngle;
   const experiment = renderExperiment(location.search);
+  const reactions = new SheepReactions();
+  const picker = new Raycaster(), pointer = new Vector2();
+  const hitBox = new Box3(new Vector3(-.93, .02, -1.12), new Vector3(.93, 2.06, 1.35));
+  const hitRay = new Ray(), inverse = new Matrix4(), hitPoint = new Vector3();
+  let tap: { id: number; x: number; y: number } | undefined;
+  let reactionFrame: SheepReactionFrame | undefined;
+  let reportedCrossings = 0;
+  let danceAudioRunning = false;
   let disposed = false,
     contextLost = false,
     world: RenderWorld | undefined,
@@ -145,16 +159,31 @@ export function createSceneRenderer(
             camera.position.equals(cameraPosition) && orbit.target.equals(cameraTarget));
         return { ...result, viewport, dpr, buffer: [canvas.width, canvas.height] };
       },
+      emSheepInteractions() {
+        const bounds = canvas.getBoundingClientRect();
+        return {
+          phase: previousPhase,
+          reaction: reactionFrame,
+          sheep: world?.actors.map((actor, index) => {
+            const p = actor.root.localToWorld(new Vector3(0, 1.05, .18)).project(camera);
+            return {
+              visible: actor.root.visible,
+              x: bounds.left + (p.x + 1) * bounds.width / 2,
+              y: bounds.top + (1 - p.y) * bounds.height / 2,
+              position: actor.root.position.toArray(),
+              choices: reactions.eligible(previousPhase, index, getProps().playing),
+              state: actor.active,
+            };
+          }) ?? [],
+        };
+      },
     });
   }
   let assets = new AssetLoader(),
     clock = new SceneClock(performance.now()),
     quality = new QualityController(innerWidth < 700),
     rate = () =>
-      getProps().reduced ? 1 : getProps().speed === "medium" ? 1.5 : 1,
-    reportCrossings = (kA: { crossings: number }) => {
-      for (let nA = 0; nA < kA.crossings; nA++) getProps().onCount();
-    };
+      getProps().reduced ? 1 : getProps().speed === "medium" ? 1.5 : 1;
   let appliedViewport: ViewportSize | undefined;
   let pendingViewport: ViewportSize | undefined;
   let resizeTimer: number | undefined;
@@ -268,13 +297,8 @@ export function createSceneRenderer(
     applyQuality();
     previousFrameAt = performance.now();
     frameMonitor.suspend();
-    reportCrossings(
-      clock.configure(
-        previousFrameAt,
-        getProps().playing && !document.hidden && ready,
-        rate(),
-      ),
-    );
+    clock.configure(previousFrameAt, getProps().playing && !document.hidden && ready, rate());
+    syncDanceAudio();
     if (getProps().editorOpen) {
       cancelResize();
       if (frameRequest) cancelAnimationFrame(frameRequest);
@@ -285,23 +309,44 @@ export function createSceneRenderer(
     }
     if (experiment.enabled) host.dataset.sceneObscured = String(!!getProps().editorOpen);
   }
+  function syncDanceAudio(force = false) {
+    const props = getProps();
+    const running = props.playing && !props.ended && !props.editorOpen && !document.hidden && ready && !contextLost;
+    if (force || running !== danceAudioRunning) {
+      props.onDanceAudio?.(running ? reactions.danceOffsets(clock.phase, rate()) : []);
+      danceAudioRunning = running;
+    }
+  }
   function frame(kA: number) {
     let nA = performance.now();
     frameRequest = 0;
     if (disposed || contextLost || document.hidden || getProps().editorOpen || resizeTimer !== undefined || !world || !ready) return;
     let q = clock.sample(nA);
-    reportCrossings(q);
     let m = Math.max(0, q.phase - previousPhase);
     previousPhase = q.phase;
     let AA = getProps();
+    const wasAnimatingWhileIdle = reactionFrame?.animateWhileIdle;
+    reactionFrame = reactions.step(q.phase, nA, AA.playing, AA.ended);
+    const phases = reactionFrame ? world.actors.map((_, index) => index === reactionFrame?.index
+      ? reactionFrame.phase : index === reactionFrame?.waiting?.index ? reactionFrame.waiting.phase : q.phase) : q.phase;
+    const crossings = crossingCount(phases);
+    while (reportedCrossings < crossings) {
+      reportedCrossings++;
+      AA.onCount();
+    }
     world.actors.forEach((IA, G) => {
-      let h = sheepPose(q.phase, G);
+      const reaction = reactionFrame?.index === G ? reactionFrame : undefined;
+      const waiting = reactionFrame?.waiting?.index === G ? reactionFrame.waiting : undefined;
+      const resting = reaction?.stationary || reaction?.animateWhileIdle || waiting?.stationary;
+      let h = sheepPose(typeof phases === "number" ? phases : phases[G], G);
+      const idleTime = reaction?.kind === "dance" ? 0
+        : reaction?.elapsed ?? q.activeSeconds % IA.actions.Idle.getClip().duration;
       IA.root.position.set(h.x, groundHeight(h.x, h.z) + h.y, h.z);
       IA.root.rotation.y = h.yaw;
       IA.pose(
-        !AA.playing && q.phase === 4.4 ? "Idle" : h.state,
-        h.clipTime,
-        m,
+        resting || (!AA.playing && q.phase === 4.4) ? "Idle" : h.state,
+        resting ? idleTime : h.clipTime,
+        reaction?.animateWhileIdle ? Math.min(.1, (nA - previousFrameAt) / 1000) : m,
         rate(),
         h.visible,
       );
@@ -311,7 +356,7 @@ export function createSceneRenderer(
       minimumCameraHeight(camera.position.x, camera.position.z),
     );
     camera.lookAt(orbit.target);
-    world.update(q.phase, AA.reduced, camera, q.activeSeconds);
+    world.update(q.phase, AA.reduced, camera, q.activeSeconds, reactionFrame);
     let Z = nA - previousFrameAt;
     if (moonLight.castShadow && !shadowCache) {
       shadowCache = cacheStaticShadows(renderer, scene, moonLight, camera, world.dynamicShadowRoots);
@@ -319,7 +364,9 @@ export function createSceneRenderer(
     }
     const PA = moonLight.castShadow && (
       !moonLight.shadow.map || Number.isNaN(shadowPhase) ||
-      (AA.playing ? nA - lastShadowAt >= experiment.shadowInterval : q.phase !== shadowPhase)
+      (AA.playing || wasAnimatingWhileIdle || reactionFrame?.animateWhileIdle
+        ? nA - lastShadowAt >= experiment.shadowInterval
+        : q.phase !== shadowPhase)
     );
     if (PA) shadowCache?.updateActorBounds();
     renderer.shadowMap.needsUpdate = PA;
@@ -386,8 +433,53 @@ export function createSceneRenderer(
           .join(","),
       }),
       (previousStatsAt = nA));
-    if (AA.playing) scheduleFrame();
+    if (AA.playing || reactionFrame?.animateWhileIdle) scheduleFrame();
   }
+  function beginTap(event: PointerEvent) {
+    tap = !tap && event.isPrimary && event.button === 0
+      ? { id: event.pointerId, x: event.clientX, y: event.clientY }
+      : undefined;
+  }
+  function cancelMovedTap(event: PointerEvent) {
+    if (tap?.id === event.pointerId && Math.hypot(tap.x - event.clientX, tap.y - event.clientY) > 7) tap = undefined;
+  }
+  function cancelTap() { tap = undefined; }
+  function finishTap(event: PointerEvent) {
+    cancelMovedTap(event);
+    const target = tap;
+    cancelTap();
+    if (!target || target.id !== event.pointerId || !ready || !world || getProps().editorOpen
+      || document.elementFromPoint(event.clientX, event.clientY) !== canvas) return;
+
+    // Thử giao tia với hộp quanh thân cừu để vùng chạm đủ rộng trên điện thoại.
+    const bounds = canvas.getBoundingClientRect();
+    pointer.set(2 * (event.clientX - bounds.left) / bounds.width - 1, 1 - 2 * (event.clientY - bounds.top) / bounds.height);
+    picker.setFromCamera(pointer, camera);
+    let nearest = Infinity, selected = -1;
+    world.actors.forEach((actor, index) => {
+      if (!actor.root.visible) return;
+      inverse.copy(actor.root.matrixWorld).invert();
+      hitRay.copy(picker.ray).applyMatrix4(inverse);
+      if (!hitRay.intersectBox(hitBox, hitPoint)) return;
+      const distance = hitPoint.applyMatrix4(actor.root.matrixWorld).distanceToSquared(picker.ray.origin);
+      if (distance >= nearest) return;
+      selected = index;
+      nearest = distance;
+    });
+    if (selected < 0) return;
+    const root = world.actors[selected].root;
+    const side = hitPoint.copy(camera.position).applyMatrix4(inverse.copy(root.matrixWorld).invert()).x < 0 ? -1 : 1;
+    const now = performance.now();
+    if (reactions.start(clock.sample(now).phase, selected, now, getProps().playing, side)) {
+      syncDanceAudio(true);
+      shadowPhase = NaN;
+      scheduleFrame();
+    }
+  }
+  canvas.addEventListener("pointerdown", beginTap);
+  canvas.addEventListener("pointermove", cancelMovedTap);
+  canvas.addEventListener("pointerup", finishTap);
+  canvas.addEventListener("pointercancel", cancelTap);
   let interactionStart = () => {
       dragging = true;
       frameMonitor.suspend();
@@ -447,6 +539,7 @@ export function createSceneRenderer(
   document.addEventListener("visibilitychange", onVisibility);
   let onContextLost = (kA: Event) => {
     contextLost = true;
+    syncDanceAudio();
     cancelResize();
     window.clearInterval(resolutionPoll);
     kA.preventDefault();
@@ -483,6 +576,10 @@ export function createSceneRenderer(
     },
     reset() {
       clock.reset(performance.now());
+      reactions.reset();
+      reportedCrossings = 0;
+      syncDanceAudio(true);
+      reactionFrame = undefined;
       previousPhase = 4.4;
       shadowPhase = NaN;
       world?.actors.forEach((kA) => kA.reset());
@@ -529,6 +626,7 @@ export function createSceneRenderer(
     dispose() {
       if (disposed) return;
       disposed = true;
+      if (danceAudioRunning) getProps().onDanceAudio?.([]);
       cancelResize();
       window.clearInterval(resolutionPoll);
       frameRequest && cancelAnimationFrame(frameRequest);
@@ -537,6 +635,10 @@ export function createSceneRenderer(
       resolutionQuery.removeEventListener("change", onResolutionChanged);
       document.removeEventListener("visibilitychange", onVisibility);
       canvas.removeEventListener("keydown", onKey);
+      canvas.removeEventListener("pointerdown", beginTap);
+      canvas.removeEventListener("pointermove", cancelMovedTap);
+      canvas.removeEventListener("pointerup", finishTap);
+      canvas.removeEventListener("pointercancel", cancelTap);
       canvas.removeEventListener("webglcontextlost", onContextLost);
       orbit.dispose();
       shadowCache?.dispose();

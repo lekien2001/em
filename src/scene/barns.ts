@@ -264,7 +264,7 @@ export async function createBarns(P: Object3D, A: AssetLoader) {
     triangles: B,
     drawCalls: 7,
     doorState: () => M,
-    update(r: number) {
+    update(r: number | readonly number[]) {
       M = barnDoors(r);
       D.forEach((v, C) => {
         let n = M[BARNS[C].id] * Math.PI * 0.62;
