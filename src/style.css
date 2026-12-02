@@ -2710,3 +2710,111 @@ button.setting-row:hover:not(:disabled) { background: #ffffff08; }
   .app:not(.desktop-immersion) .modal > .modal-heading { padding-block: 6px; }
   .app:not(.desktop-immersion) .modal-heading h2 { font-size: 18px; }
 }
+
+.flip-clock {
+  --flip-top: #313236;
+  --flip-bottom: #232428;
+  --flip-duration: 220ms;
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  vertical-align: middle;
+  white-space: nowrap;
+  font-size: 14px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+.flip-clock-readable {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+.flip-clock-face {
+  display: inline-flex;
+  align-items: center;
+  gap: 1px;
+}
+.flip-clock i { font-style: normal; }
+.flip-clock-separator::before { content: ":"; }
+.flip-clock-digit {
+  width: .73em;
+  height: 1.32em;
+  line-height: 1.32;
+  border-radius: .2em;
+  position: relative;
+  isolation: isolate;
+  perspective: 80px;
+  color: #f4f0f3;
+  background: linear-gradient(to bottom, var(--flip-top) 50%, var(--flip-bottom) 50%);
+  box-shadow: 0 1px 2px #0007;
+  text-align: center;
+}
+.flip-clock-digit::before { content: attr(data-digit); }
+.flip-clock-digit::after {
+  content: "";
+  position: absolute;
+  z-index: 3;
+  inset: 50% 0 auto;
+  height: 1px;
+  background: #141417aa;
+  pointer-events: none;
+}
+.flip-clock-turn,
+.flip-clock-leaf {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+.flip-clock-leaf { transform-style: preserve-3d; }
+.flip-clock-turn::before,
+.flip-clock-leaf::before,
+.flip-clock-leaf::after {
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  backface-visibility: hidden;
+}
+.flip-clock-turn,
+.flip-clock-leaf { border-radius: inherit; }
+.flip-clock-turn::before {
+  content: attr(data-previous);
+  clip-path: inset(50% 0 0);
+  background: var(--flip-bottom);
+  animation: flip-clock-cover var(--flip-duration) both;
+}
+.flip-clock-leaf::before {
+  content: attr(data-previous);
+  clip-path: inset(0 0 50%);
+  background: var(--flip-top);
+  animation: flip-clock-top var(--flip-duration) ease-in both;
+}
+.flip-clock-leaf::after {
+  content: attr(data-next);
+  clip-path: inset(50% 0 0);
+  background: var(--flip-bottom);
+  animation: flip-clock-bottom var(--flip-duration) ease-out both;
+}
+@keyframes flip-clock-cover {
+  from { visibility: visible; }
+  to { visibility: hidden; }
+}
+@keyframes flip-clock-top {
+  from { transform: rotateX(0); }
+  50%, to { transform: rotateX(-90deg); }
+}
+@keyframes flip-clock-bottom {
+  from, 50% { transform: rotateX(90deg); }
+  to { transform: rotateX(0); }
+}
+.timer-remaining .flip-clock { font-size: 18px; }
+.timer-remaining .flip-clock-face { gap: 2px; }
+.app.reduce-motion .flip-clock-turn { display: none; }
+@media (prefers-reduced-motion: reduce) {
+  .flip-clock-turn { display: none; }
+}
+@media (max-width: 360px) and (orientation: portrait) {
+  .app:not(.desktop-immersion) .timer-value .flip-clock { font-size: 12px; }
+}

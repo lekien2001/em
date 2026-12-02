@@ -1,4 +1,5 @@
 import * as React from "react";
+import { FlipClock } from "./FlipClock";
 import {
   ChevronDown,
   CloseIcon,
@@ -38,6 +39,7 @@ export function TouchControls({
   | "timerLabel"
   | "toggleSession"
 > & { openQuickFeedback(): void }) {
+  const timerValueId = React.useId();
   return (
     <>
       <header {...immersiveProps} className={"header sleep-hide"}>
@@ -152,13 +154,14 @@ export function TouchControls({
             className={"timer-control sleep-hide"}
             onClick={() => setPanel("timer")}
             aria-label={`Hẹn giờ: ${session.duration ? session.duration + " phút" : "không giới hạn"}`}
+            aria-describedby={session.started && session.remaining !== null ? timerValueId : undefined}
           >
             <Timer size={20} />
             <span>
               <span className={"timer-name"}>{"HẸN GIỜ NGHỈ"}</span>
               <span className={"timer-value"}>
                 {session.started
-                  ? timerLabel
+                  ? <FlipClock value={timerLabel} playing={session.playing} id={timerValueId} />
                   : session.duration
                     ? `${session.duration} phút`
                     : "Không giới hạn"}

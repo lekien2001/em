@@ -125,3 +125,87 @@ test.describe("mobile session presets", () => {
     await expect.poll(async () => Number(await main(page).getAttribute("data-remaining"))).toBeLessThan(held);
   });
 });
+
+test("flip countdown fits a 320 by 460 viewport and uses the existing session clock", async ({ browser }) => {
+  const context = await browser.newContext({ viewport: { width: 320, height: 460 }, isMobile: true, hasTouch: true });
+  try {
+    const page = await context.newPage();
+    await page.clock.install();
+    await openApp(page, { mix: singleMix("rain") });
+    const timer = page.getByRole("button", { name: /^Hẹn giờ:/ });
+    const play = button(page, "Phát phiên thư giãn");
+    const pause = button(page, "Tạm dừng phiên thư giãn");
+    const clock = timer.locator(".flip-clock");
+    const panel = page.getByRole("dialog", { name: "Hẹn giờ", exact: true });
+    const popupClock = panel.locator(".flip-clock");
+    const duration = page.getByLabel("Số phút tùy chỉnh");
+    const close = button(page, "Đóng");
+
+    await timer.tap();
+    await duration.fill("25");
+    await button(page, "Áp dụng").tap();
+    await close.tap();
+    await expect(timer.locator(".timer-value")).toHaveText("25 phút");
+    await play.tap();
+    await expect(main(page)).toHaveAttribute("data-playing", "true");
+    await page.clock.pauseAt(new Date(await page.evaluate(() => Date.now() + 30)));
+    await page.clock.fastForward(29_400);
+    await expect(clock).toHaveText("24:30");
+    await pause.tap();
+    await page.clock.fastForward(5_000);
+    await expect(clock).toHaveText("24:30");
+    await expect(clock.locator(".flip-clock-turn")).toHaveCount(0);
+    await expect(timer).toHaveAccessibleDescription("24:30");
+
+    await play.tap();
+    await timer.tap();
+    await expect(popupClock).toHaveText("24:30");
+    await page.clock.fastForward(1_000);
+    await expect(clock).toHaveText("24:29");
+    await expect(popupClock).toHaveText("24:29");
+    for (const display of [clock, popupClock]) {
+      await expect(display.locator(".flip-clock-turn")).toHaveCount(2);
+      await expect(display.locator(".flip-clock-turn").nth(0)).toHaveAttribute("data-previous", "3");
+      await expect(display.locator(".flip-clock-turn").nth(1)).toHaveAttribute("data-previous", "0");
+    }
+    await page.emulateMedia({ reducedMotion: "reduce" });
+    await expect(popupClock.locator(".flip-clock-turn").first()).toHaveCSS("display", "none");
+    await page.clock.fastForward(1_000);
+    await expect(popupClock).toHaveText("24:28");
+
+    await duration.fill("720");
+    await button(page, "Áp dụng").tap();
+    await expect(popupClock).toHaveText("12:00:00");
+    await expect(popupClock.locator(".flip-clock-turn")).toHaveCount(0);
+    await close.tap();
+    await expect(clock).toHaveText("12:00:00");
+    await expect(timer).toBeInViewport({ ratio: 1 });
+    const timerBox = (await timer.boundingBox())!;
+    const digits = (await clock.boundingBox())!;
+    expect(timerBox.height).toBeGreaterThanOrEqual(44);
+    expect(digits.x + digits.width).toBeLessThanOrEqual(timerBox.x + timerBox.width);
+    expect((await page.locator(".player").boundingBox())!.height).toBeLessThanOrEqual(110);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+
+    await page.emulateMedia({ reducedMotion: "no-preference" });
+    await timer.tap();
+    await duration.fill("60");
+    await button(page, "Áp dụng").tap();
+    await expect(popupClock).toHaveText("1:00:00");
+    await page.clock.fastForward(1000);
+    await expect(popupClock).toHaveText("59:59");
+    await expect(popupClock.locator(".flip-clock-turn")).toHaveCount(0);
+    await duration.fill("1");
+    await button(page, "Áp dụng").tap();
+    await page.clock.fastForward(60_200);
+    await expect(popupClock).toHaveText("00:00");
+    await expect(popupClock.locator(".flip-clock-turn")).toHaveCount(0);
+    await button(page, "Không giới hạn").tap();
+    await expect(panel.locator(".timer-remaining > strong")).toHaveText("Không giới hạn");
+    await close.tap();
+    await expect(timer.locator(".timer-value")).toHaveText("Không giới hạn");
+    await expect(timer).toBeInViewport({ ratio: 1 });
+  } finally {
+    await context.close();
+  }
+});

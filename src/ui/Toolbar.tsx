@@ -1,3 +1,5 @@
+import { useId } from "react";
+import { FlipClock } from "./FlipClock";
 import {
   ChevronDown,
   CloseIcon,
@@ -28,6 +30,7 @@ export function Toolbar({
   | "toggleSession"
   | "barRef"
 >) {
+  const timerValueId = useId();
   const togglePanel = (next: "library" | "volume" | "timer" | "options") => setPanel(current => current === next ? null : next);
   const optionsOpen = isDesktopPanel(panel) && panelTrigger(panel) === "options";
   return (
@@ -88,13 +91,10 @@ export function Toolbar({
         aria-label={`Hẹn giờ: ${session.duration ? session.duration + " phút" : "không giới hạn"}`}
         aria-haspopup={"dialog"}
         aria-expanded={panel === "timer"}
+        aria-describedby={session.remaining === null ? undefined : timerValueId}
       >
         <Timer size={18} />
-        <span>
-          {session.remaining === null
-            ? "∞"
-            : timerLabel}
-        </span>
+        <FlipClock value={timerLabel} playing={session.playing} id={timerValueId} />
       </button>
       <button
         onClick={() => togglePanel("options")}

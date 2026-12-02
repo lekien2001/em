@@ -2,6 +2,7 @@ import { useState } from "react";
 import { formatRemaining } from "../session/config";
 import type { RelaxationSession } from "../session/useRelaxationSession";
 import { Check } from "./icons";
+import { FlipClock } from "./FlipClock";
 export function TimerControls({
   session,
   showPresetCheck = true,
@@ -12,7 +13,7 @@ export function TimerControls({
   const [custom, setCustom] = useState(""),
     [error, setError] = useState("");
   return <div className="timer-controls">
-    <div className="timer-remaining"><span>Còn lại</span><strong>{session.remaining === null ? "Không giới hạn" : formatRemaining(session.remaining)}</strong></div>
+    <div className="timer-remaining"><span>Còn lại</span><strong><FlipClock value={session.remaining === null ? "Không giới hạn" : formatRemaining(session.remaining)} playing={session.playing} /></strong></div>
     <div className="compact-timers">{([15, 30, 60, 0] as const).map(minutes => <button key={minutes} aria-pressed={session.duration === minutes} onClick={() => {
         session.changeDuration(minutes);
         setError("");
