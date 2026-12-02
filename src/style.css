@@ -1773,7 +1773,19 @@ button:active {
 .minimal-bar .minimal-timer {
   width: 120px;
   min-width: 120px;
+  gap: 6px;
+  padding-inline: 8px;
   font-variant-numeric: tabular-nums;
+}
+.minimal-timer > .flip-clock-plain {
+  display: grid;
+  place-items: center;
+  min-width: 24px;
+  height: 20px;
+  border-radius: 4px;
+  font-size: 22px;
+  font-weight: 600;
+  line-height: 1;
 }
 .desktop-immersion .minimal-count {
   position: absolute;
@@ -2711,9 +2723,12 @@ button.setting-row:hover:not(:disabled) { background: #ffffff08; }
   .app:not(.desktop-immersion) .modal-heading h2 { font-size: 18px; }
 }
 
-.flip-clock {
+.flip-clock,
+.minimal-timer > .flip-clock-plain {
   --flip-top: #313236;
   --flip-bottom: #232428;
+}
+.flip-clock {
   --flip-duration: 220ms;
   position: relative;
   display: inline-flex;
@@ -2744,16 +2759,20 @@ button.setting-row:hover:not(:disabled) { background: #ffffff08; }
   height: 1.32em;
   line-height: 1.32;
   border-radius: .2em;
+  perspective: 80px;
+  text-align: center;
+}
+.flip-clock-digit,
+.minimal-timer > .flip-clock-plain {
   position: relative;
   isolation: isolate;
-  perspective: 80px;
   color: #f4f0f3;
   background: linear-gradient(to bottom, var(--flip-top) 50%, var(--flip-bottom) 50%);
   box-shadow: 0 1px 2px #0007;
-  text-align: center;
 }
 .flip-clock-digit::before { content: attr(data-digit); }
-.flip-clock-digit::after {
+.flip-clock-digit::after,
+.minimal-timer > .flip-clock-plain::after {
   content: "";
   position: absolute;
   z-index: 3;

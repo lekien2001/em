@@ -327,7 +327,35 @@ for (const [width, height] of [[1366, 768], [1440, 900], [1920, 1080]]) test(`ex
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
     await page.keyboard.press("Escape");
   }
-  expect((await page.locator('.minimal-timer').boundingBox())!.width).toBe(120);
+  const timer = page.locator(".minimal-timer");
+  const value = timer.locator(":scope > span");
+  const buttons = page.locator(".minimal-bar > button");
+  const layout = () => buttons.evaluateAll(elements => elements.map(element => {
+    const { x, width } = element.getBoundingClientRect();
+    return [x, width];
+  }));
+  const baseline = await layout();
+  await expect(value).toHaveText("12:00:00");
+  expect((await timer.boundingBox())!.width).toBe(120);
+
+  await custom(page, "25");
+  await page.keyboard.press("Escape");
+  await expect(value).toHaveText("25:00");
+  expect(await layout()).toEqual(baseline);
+
+  await timer.click();
+  await button(page, "Không giới hạn").click();
+  await page.keyboard.press("Escape");
+  await expect(value).toHaveText("∞");
+  await expect(value).toHaveCSS("font-size", "22px");
+  await expect(value).toHaveCSS("background-image", /^linear-gradient/);
+  expect(await value.evaluate(element => getComputedStyle(element, "::after").height)).toBe("1px");
+  expect(await layout()).toEqual(baseline);
+  const [icon, symbol] = await Promise.all([
+    timer.locator("svg").boundingBox(), value.boundingBox()
+  ]);
+  expect(symbol!.x - icon!.x - icon!.width).toBeCloseTo(6);
+  expect(symbol!.y + symbol!.height / 2).toBeCloseTo(icon!.y + icon!.height / 2);
 });
 test("basic touch dialogs expose shared mixer and custom timer", async ({
   browser
