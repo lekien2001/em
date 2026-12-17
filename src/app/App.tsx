@@ -1,3 +1,4 @@
+import { SheepNumber } from "../ui/SheepNumber";
 import * as React from "react";
 import { isRecording, sounds } from "../audio/catalog";
 import { SceneView as DL } from "../scene/SceneView";
@@ -21,6 +22,16 @@ import { FeedbackPanel } from "../ui/FeedbackPanel";
 export function App() {
   const [rainy, setRainy] = React.useState(() => readPreference("rainy-night", "false") === "true");
   const [dimScene, setDimScene] = React.useState(() => readPreference("dim-scene", "false") === "true");
+  const hintKey = "em.sheepHintSeen";
+  const [hint, setHint] = React.useState<"new"|"visible"|"done">(() => {
+    try { return localStorage.getItem(hintKey) ? "done" : "new"; }
+    catch { return "new"; }
+  });
+  React.useEffect(() => {
+    if (hint !== "visible") return;
+    const timer = window.setTimeout(() => setHint("done"),4000);
+    return () => window.clearTimeout(timer);
+  },[hint]);
   const [sceneReady, setSceneReady] = React.useState(false);
   const [scenePending, setScenePending] = React.useState(true);
   function reportSceneReady(ready: boolean) {
@@ -172,10 +183,16 @@ export function App() {
           x.key !== "Tab" && (x.preventDefault(), x.stopPropagation()));
       }}
     >
+      {hint === "visible" && session.playing && !panel && !sleep && <div className="sheep-hint" role="status">{immersion.desktop ? "Nhấp thử vào cừu" : "Chạm thử vào cừu ♡"}</div>}
       <DL
         rainy={rainy}
         playing={session.playing}
         ended={session.ended}
+        onSheepHint={hint === "done" ? undefined : touched => {
+          if (!touched && (hint !== "new" || panel || sleep)) return;
+          try { localStorage.setItem(hintKey,"1"); } catch { /* Vẫn ghi nhớ trong phiên hiện tại. */ }
+          setHint(touched ? "done" : "visible");
+        }}
         onDanceAudio={session.setDanceBeats}
         editorOpen={panel === "face"}
         reduced={reduced}
@@ -207,7 +224,7 @@ export function App() {
               className={"minimal-count sheep-count"}
               aria-label={`${count} chú cừu đã qua hàng rào`}
             >
-              <span>{count.toString().padStart(2, "0")}</span>
+              <SheepNumber count={count} />
             </div>
           )}
           <Toolbar

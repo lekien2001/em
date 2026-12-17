@@ -56,14 +56,20 @@ export function coverTone(P: number, A: number) {
     0.02 * coverNoise(P * 47, A * 47)
   );
 }
+import { meadowLight, meadowMask } from "../night";
+const masks = new WeakMap<MeshStandardMaterial, ReturnType<typeof meadowMask>>();
 export function applyGroundCover(
   material: MeshStandardMaterial,
   eye: {
     value: Vector3;
   },
 ) {
+  const mask = meadowMask();
+  masks.set(material, mask);
+  material.addEventListener("dispose", () => mask.dispose());
   material.onBeforeCompile = (i) => {
     i.uniforms.uCoverEye = eye;
+    i.uniforms.uMeadow = {value:mask};
     i.vertexShader =
       `varying vec3 vCoverWorld;
 ` + i.vertexShader;
@@ -73,14 +79,14 @@ export function applyGroundCover(
  vCoverWorld=(modelMatrix*vec4(position,1.)).xyz;`,
     );
     i.fragmentShader =
-      `uniform vec3 uCoverEye;varying vec3 vCoverWorld;
+      `uniform sampler2D uMeadow;uniform vec3 uCoverEye;varying vec3 vCoverWorld;
 ` +
       COVER_NOISE_GLSL +
       i.fragmentShader;
     i.fragmentShader = i.fragmentShader.replace(
       "#include <color_fragment>",
       `#include <color_fragment>
-` + COVER_COLOR_GLSL,
+` + COVER_COLOR_GLSL + meadowLight,
     );
     i.fragmentShader = i.fragmentShader.replace(
       "#include <normal_fragment_maps>",
@@ -160,6 +166,7 @@ export function createGrass(
     side: DoubleSide,
   });
   material.onBeforeCompile = (B) => {
+    B.uniforms.uMeadow = {value:masks.get(ground)};
     B.uniforms.uWind = wind;
     B.uniforms.uCoverEye = eye;
     B.vertexShader =
@@ -189,13 +196,13 @@ export function createGrass(
  float normalAngle=coverVariant*.57;objectNormal.xz=mat2(cos(normalAngle),-sin(normalAngle),sin(normalAngle),cos(normalAngle))*objectNormal.xz;`,
     );
     B.fragmentShader =
-      `uniform vec3 uCoverEye;varying float vCoverTone;varying vec3 vCoverWorld;varying vec3 vCoverUp;varying float vBlade;
+      `uniform sampler2D uMeadow;uniform vec3 uCoverEye;varying float vCoverTone;varying vec3 vCoverWorld;varying vec3 vCoverUp;varying float vBlade;
 ` + B.fragmentShader;
     B.fragmentShader = B.fragmentShader.replace(
       "#include <color_fragment>",
       `#include <color_fragment>
    float coverDetail=1.-smoothstep(22.,68.,length(vCoverWorld.xz-uCoverEye.xz));
-   diffuseColor.rgb*=mix(1.,vCoverTone,coverDetail)*mix(.82,1.13,vBlade);`,
+   diffuseColor.rgb*=mix(1.,vCoverTone,coverDetail)*mix(.82,1.13,vBlade);` + meadowLight,
     );
     B.fragmentShader = B.fragmentShader.replace(
       "#include <normal_fragment_maps>",

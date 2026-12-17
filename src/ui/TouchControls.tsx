@@ -1,3 +1,4 @@
+import { SheepNumber } from "../ui/SheepNumber";
 import * as React from "react";
 import { FlipClock } from "./FlipClock";
 import {
@@ -68,7 +69,7 @@ export function TouchControls({
           className={"sheep-count sleep-hide"}
           aria-label={`${count} chú cừu đã qua hàng rào`}
         >
-          <span>{count.toString().padStart(2, "0")}</span>
+          <SheepNumber count={count} />
           <small>{"chú cừu qua hàng rào"}</small>
         </div>
       )}

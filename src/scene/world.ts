@@ -38,7 +38,7 @@ import {
   sheepAge,
   sheepPose,
 } from "./sheep/timeline";
-import { createSky } from "./sky";
+import { createSky, createMoonGlow } from "./sky";
 import { createRain } from "./rain";
 import {
   TERRAIN_RADIUS,
@@ -177,7 +177,16 @@ export async function createWorld(scene: Object3D, assets: AssetLoader) {
   fence.position.y = groundHeight(0, 0);
   fence.rotation.y = JUMP_YAW;
   fence.traverse((Z) => {
-    Z instanceof Mesh && ((Z.castShadow = true), (Z.receiveShadow = true));
+    if (Z instanceof Mesh) {
+      Z.castShadow = Z.receiveShadow = true;
+      for (const mat of Array.isArray(Z.material) ? Z.material : [Z.material]) {
+        if (mat.color && !mat.userData.litWood) {
+          mat.color.multiplyScalar(1.68);
+          mat.roughness = .68;
+          mat.userData.litWood = true;
+        }
+      }
+    }
   });
   root.add(fence);
   let barns = await createBarns(root, assets),
@@ -304,7 +313,7 @@ export async function createWorld(scene: Object3D, assets: AssetLoader) {
       depthWrite: false,
       polygonOffset: true,
       polygonOffsetFactor: -1,
-      opacity: 0.65,
+      opacity: 0.93,
     }),
     contactGeometry = new PlaneGeometry(1, 1);
   contactGeometry.rotateX(-Math.PI / 2);
@@ -369,14 +378,16 @@ export async function createWorld(scene: Object3D, assets: AssetLoader) {
   let qA = new BufferGeometry(),
     kA = [];
   for (let Z = 0; Z < 35; Z++) {
-    let PA = (random() - 0.5) * 45,
-      _ = random() * 45 - 25;
+    let PA = (random() - 0.5) * 32,
+      _ = random() * 23 - 15;
     kA.push(PA, groundHeight(PA, _) + 0.3 + random() * 1.4, _);
   }
   qA.setAttribute("position", new Float32BufferAttribute(kA, 3));
   let nA = new PointsMaterial({
     color: 16766362,
-    size: 0.045,
+    size: 0.26,
+    map: createMoonGlow(true),
+    fog: false,
     transparent: true,
     opacity: 0.65,
     depthWrite: false,
@@ -452,7 +463,14 @@ export async function createWorld(scene: Object3D, assets: AssetLoader) {
       }
       barns.update(reaction ? actors.map((_, index) => index === reaction.index
         ? reaction.phase : index === reaction.waiting?.index ? reaction.waiting.phase : Z) : Z);
-      nA.opacity = 0.62 + Math.sin(environmentTime * 0.32) * 0.1;
+      if (!rainy && !PA) {
+        const points = qA.attributes.position;
+        for (let i=0; i<points.count; i++) {
+          const phase = environmentTime*.46+i*2.4;
+          points.setXYZ(i,kA[i*3]+.38*Math.sin(phase),kA[i*3+1]+.19*Math.cos(phase*1.4),kA[i*3+2]);
+        }
+        points.needsUpdate = true;
+      }
       actors.forEach((DA, wA) => {
         let IA = DA.root.position,
           G = Math.max(0, IA.y - groundHeight(IA.x, IA.z));

@@ -169,6 +169,7 @@ export function buildBarnGeometry() {
     leaves: [Q(1), Q(-1)],
   };
 }
+import { windowPlanes, windowMaterial } from "./night";
 export async function createBarns(P: Object3D, A: AssetLoader) {
   let [i, I, E, e] = await Promise.all([
       A.texture("timber"),
@@ -216,6 +217,7 @@ export async function createBarns(P: Object3D, A: AssetLoader) {
     },
     t: Mesh[] = [],
     D: Mesh[][] = [];
+  const windows: BufferGeometry[] = [];
   for (let r of BARNS) {
     let v = new Group();
     v.name = `Sheep barn ${r.id}`;
@@ -223,6 +225,7 @@ export async function createBarns(P: Object3D, A: AssetLoader) {
     v.rotation.y = r.yaw;
     P.add(v);
     v.updateMatrixWorld(true);
+    for (const pane of windowPlanes(r.id === "entry" ? -1 : 1)) windows.push(pane.applyMatrix4(v.matrixWorld));
     for (let n of ["wood", "roof", "floor"] as const)
       w[n].push(Q[n].clone().applyMatrix4(v.matrixWorld));
     let C = Q.leaves.map((n, a) => {
@@ -241,7 +244,10 @@ export async function createBarns(P: Object3D, A: AssetLoader) {
     });
     D.push(C);
   }
-  let B = 0;
+  const panes = mergeGeometries(windows)!;
+  windows.forEach(plane => plane.dispose());
+  P.add(new Mesh(panes,windowMaterial()));
+  let B = panes.index!.count / 3;
   for (let [r, v] of [
     ["wood", g],
     ["roof", s],
@@ -262,7 +268,7 @@ export async function createBarns(P: Object3D, A: AssetLoader) {
   return {
     doors: t,
     triangles: B,
-    drawCalls: 7,
+    drawCalls: 8,
     doorState: () => M,
     update(r: number | readonly number[]) {
       M = barnDoors(r);

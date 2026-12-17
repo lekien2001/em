@@ -101,7 +101,7 @@ export function createSceneRenderer(
   moonLight.shadow.bias = -2e-4;
   moonLight.shadow.radius = 3;
   scene.add(moonLight);
-  let backLight = new DirectionalLight(10139364, 0.65);
+  let backLight = new DirectionalLight(0xb4ccff, 1.12);
   backLight.position.set(-10, 8, -14);
   scene.add(backLight);
   let fillLight = new DirectionalLight(10206160, 0.75);
@@ -123,6 +123,7 @@ export function createSceneRenderer(
   const hitBox = new Box3(new Vector3(-.93, .02, -1.12), new Vector3(.93, 2.06, 1.35));
   const hitRay = new Ray(), inverse = new Matrix4(), hitPoint = new Vector3();
   let tap: { id: number; x: number; y: number } | undefined;
+  const hintPoint = new Vector3();
   let reactionFrame: SheepReactionFrame | undefined;
   let reportedCrossings = 0;
   let danceAudioRunning = false;
@@ -358,6 +359,11 @@ export function createSceneRenderer(
     camera.lookAt(orbit.target);
     world.update(q.phase, AA.reduced, camera, q.activeSeconds, reactionFrame);
     let Z = nA - previousFrameAt;
+    if (AA.playing && AA.onSheepHint && !reactionFrame?.pose && world.actors.some((actor,index) => {
+      if (!actor.root.visible || !reactions.eligible(q.phase,index,true).length) return false;
+      const p = actor.root.localToWorld(hintPoint.set(0,1.05,.18)).project(camera);
+      return Math.abs(p.x)<.94 && Math.abs(p.y)<.56 && Math.abs(p.z)<1;
+    })) AA.onSheepHint(false);
     if (moonLight.castShadow && !shadowCache) {
       shadowCache = cacheStaticShadows(renderer, scene, moonLight, camera, world.dynamicShadowRoots);
       shadowPhase = NaN;
@@ -470,6 +476,7 @@ export function createSceneRenderer(
     const root = world.actors[selected].root;
     const side = hitPoint.copy(camera.position).applyMatrix4(inverse.copy(root.matrixWorld).invert()).x < 0 ? -1 : 1;
     const now = performance.now();
+    getProps().onSheepHint?.(true);
     if (reactions.start(clock.sample(now).phase, selected, now, getProps().playing, side)) {
       syncDanceAudio(true);
       shadowPhase = NaN;

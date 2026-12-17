@@ -16,6 +16,7 @@ export type SceneProps = {
   reduced: boolean;
   speed: SheepSpeed;
   sessionId: number;
+  onSheepHint?(touched: boolean): void;
   onCount(): void;
   onDanceAudio?(offsets: readonly number[]): void;
   onReady(ready: boolean): void;
